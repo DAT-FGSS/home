@@ -6,7 +6,7 @@
   <!-- Google tag (gtag.js) -->
   <script async src="https://www.googletagmanager.com/gtag/js?id=G-ZXF6ZBGWE7"></script>
   <script src="../analytics.js"></script>
-  <title>製作小型資訊儀表板｜粉嶺官立中學 DAT</title>
+  <title>利用小型ESP32觸控模組學習AI+設計思維｜粉嶺官立中學 DAT</title>
   <style>
     :root {
       --bg: #f7f5f1;
@@ -180,10 +180,90 @@
       padding: 0.5rem 0.7rem;
       font-size: 0.85rem; color: var(--muted);
     }
+
+    .works {
+      display: grid;
+      grid-template-columns: 1.519fr 0.989fr;
+      gap: 0.85rem;
+      align-items: start;
+    }
+    @media (max-width: 700px) {
+      .works { grid-template-columns: 1fr; }
+    }
+    .works figure {
+      margin: 0;
+      background: #f7f5f1;
+      border-radius: 10px;
+      overflow: hidden;
+    }
+    .works img {
+      display: block;
+      width: 100%;
+      height: auto;
+    }
+    .works figcaption {
+      padding: 0.65rem 0.9rem;
+      font-size: 0.9rem;
+      color: var(--muted);
+    }
+    .work-tags {
+      display: flex;
+      flex-wrap: wrap;
+      gap: 0.45rem;
+      list-style: none;
+      padding: 0;
+      margin: 1rem 0 0;
+    }
+    .work-tags li {
+      margin: 0;
+      background: #eef7f1;
+      color: var(--green);
+      font-weight: 700;
+      font-size: 0.9rem;
+      padding: 0.32rem 0.75rem;
+      border-radius: 999px;
+    }
+    .example-head {
+      margin: 1.8rem 0 1rem;
+      padding-top: 0.2rem;
+    }
+    .example-kicker {
+      display: inline-block;
+      color: var(--green);
+      font-weight: 800;
+      font-size: 0.82rem;
+      letter-spacing: 0.08em;
+      border-bottom: 2px solid var(--green);
+      padding-bottom: 0.1rem;
+    }
+    .example-head h2 {
+      font-size: clamp(1.35rem, 2.8vw, 1.75rem);
+      font-weight: 900;
+      margin: 0.45rem 0 0.35rem;
+      border: 0;
+      padding: 0;
+      display: block;
+    }
+    .jump {
+      display: inline-block;
+      margin-top: 0.85rem;
+      font-weight: 700;
+      text-decoration: none;
+      border-bottom: 2px solid var(--green);
+    }
+
+    .works-caption {
+      margin: 0.85rem 0 0;
+      padding-top: 0.7rem;
+      border-top: 2px solid var(--green);
+      font-size: 0.95rem;
+      color: var(--text);
+      font-weight: 600;
+    }
   </style>
 </head>
 <body>
-<header class="nav">
+  <header class="nav">
     <div class="nav-inner">
       <a class="brand" href="https://dat-fgss.github.io/home/">
         <img src="assets/logo-crest.png" width="64" height="64" alt="粉嶺官立中學校徽" />
@@ -197,8 +277,26 @@
   </header>
 
   <main class="page">
-    <h1>製作小型資訊儀表板</h1>
-    <p class="lede">用 ESP32-S3 2.8″ 觸控屏＋3D 打印外殼，做一個顯示時間、天氣、巴士到站等資訊嘅桌上儀表板。粉嶺官立中學 DAT 教學頁。</p>
+    <h1>利用小型ESP32觸控模組學習AI+設計思維</h1>
+    <p class="lede">本課業讓中五學生利用 ESP32 製作實物成品，訓練電腦 3D 繪圖、AI 編程，以及電子元件的使用。作品可作為 SBA 的前期培訓，亦讓學生學習 AI 和培養設計思維。</p>
+
+    <section id="works">
+      <div class="works">
+        <figure>
+          <img src="assets/s5-works-desk.jpg" alt="中五學習成品：桌上的資訊儀表板、拇指琴輔助學習裝置和 10 秒按鈕小遊戲" />
+        </figure>
+        <figure>
+          <img src="assets/s5-works-handheld.jpg" alt="中五學習成品：口袋小遊戲和動漫角色介紹表板" />
+        </figure>
+      </div>
+      <p class="works-caption">中五學習成品：資訊儀表板、拇指琴輔助學習裝置、10 秒按鈕小遊戲、能連接電腦的遊戲控制器、動漫角色介紹表板，以及各式各樣的口袋小遊戲。</p>
+    </section>
+
+    <div class="example-head" id="example-dashboard">
+      <p class="example-kicker">例子</p>
+      <h2>製作小型資訊儀表板</h2>
+      <p class="lede">用 ESP32-S3 2.8″ 觸控屏＋3D 打印外殼，做一個顯示時間、天氣、巴士到站等資訊嘅桌上儀表板。粉嶺官立中學 DAT 教學頁。</p>
+    </div>
 
     <figure class="hero">
       <img src="assets/product_hero.jpg" alt="ESP32-S3 資訊儀表板成品：顯示時間、天氣、巴士到站" />
