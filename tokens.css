@@ -42,6 +42,7 @@
   --tile-kalimba: #EB9F54;
   /* Activities — blue candy plate matching card_tech-art-show.png */
   --tile-activity: #5B7DB1;
+  --tile-campus: #0A7A4F;
   /* Section view — same pink plate as leverage (tile-3dprint / card_07) */
   --tile-section: #EC5B92;
 
@@ -89,6 +90,7 @@
 .tile-3dsoftware { background: var(--tile-3dsoftware); }
 .tile-kalimba { background: var(--tile-kalimba); }
 .tile-activity { background: var(--tile-activity); }
+.tile-campus { background: var(--tile-campus); }
 .tile-section { background: var(--tile-section); }
 
 .card-tile {
