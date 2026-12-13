@@ -314,6 +314,12 @@
       .grid { grid-template-columns: 1fr; }
       .hero-copy h1 { font-size: 1.75rem; }
     }
+  
+    .nav-links a[href="#dse-review"],
+    #dse-review .section-head h2 {
+      text-transform: none;
+    }
+
   </style>
 </head>
 <body>
@@ -328,6 +334,7 @@
       </a>
       <button type="button" class="nav-toggle" id="nav-toggle" aria-expanded="false">選單</button>
       <nav class="nav-links" id="nav-links" aria-label="主選單">
+        <a href="#dse-review">DSE温習材料</a>
         <a href="#materials">教學材料</a>
         <a href="#tools">實用工具</a>
         <a href="#activities">活動</a>
@@ -353,10 +360,10 @@
     </div>
   </section>
 
-  <section class="section" id="materials">
+  <section class="section" id="dse-review">
     <div class="section-head">
-      <h2>教學材料</h2>
-      <p>以下為已上線教學頁，點擊即可進入互動教材。</p>
+      <h2>DSE温習材料</h2>
+      <p>以下為 DSE 温習材料，點擊即可進入。</p>
     </div>
     <div class="grid">
       <a class="card" href="https://dat-fgss.github.io/production/" target="_blank" rel="noopener">
@@ -369,7 +376,7 @@
           <span class="link">進入教材</span>
         </div>
       </a>
-<a class="card" href="https://dat-fgss.github.io/leverage/" target="_blank" rel="noopener">
+      <a class="card" href="https://dat-fgss.github.io/leverage/" target="_blank" rel="noopener">
         <div class="card-face tile-3dprint">
           <img src="assets/cards/card_07.png?v=20261024b" alt="" />
         </div>
@@ -379,7 +386,17 @@
           <span class="link">進入教材</span>
         </div>
       </a>
-<a class="card" href="https://dat-fgss.github.io/torch/" target="_blank" rel="noopener">
+      <a class="card" href="https://dat-fgss.github.io/material-mech/" target="_blank" rel="noopener">
+        <div class="card-face tile-mech-props">
+          <img src="assets/cards/card_material-mech.png?v=20261213a" alt="" />
+        </div>
+        <div class="card-meta">
+          <h3>材料的機械特性</h3>
+          <p>材料承受拉扯、擠壓、彎曲、刮割與撞擊時的表現</p>
+          <span class="link">進入教材</span>
+        </div>
+      </a>
+      <a class="card" href="https://dat-fgss.github.io/torch/" target="_blank" rel="noopener">
         <div class="card-face tile-product">
           <img src="assets/cards/card_01.png?v=20261024b" alt="" />
         </div>
@@ -389,17 +406,7 @@
           <span class="link">進入教材</span>
         </div>
       </a>
-<a class="card" href="https://dat-fgss.github.io/color-simulator/" target="_blank" rel="noopener">
-        <div class="card-face tile-woodwork">
-          <img src="assets/cards/card_06.png?v=20261024b" alt="" />
-        </div>
-        <div class="card-meta">
-          <h3>顏色系統模擬器</h3>
-          <p>RGB／CMYK 等色彩模式互動模擬</p>
-          <span class="link">進入教材</span>
-        </div>
-      </a>
-<a class="card" href="https://dat-fgss.github.io/thin-thick-line/" target="_blank" rel="noopener">
+      <a class="card" href="https://dat-fgss.github.io/thin-thick-line/" target="_blank" rel="noopener">
         <div class="card-face tile-drawing">
           <img src="assets/cards/card_05.png?v=20261024b" alt="" />
         </div>
@@ -409,7 +416,7 @@
           <span class="link">進入教材</span>
         </div>
       </a>
-<a class="card" href="https://dat-fgss.github.io/quiz-thin-thick/" target="_blank" rel="noopener">
+      <a class="card" href="https://dat-fgss.github.io/quiz-thin-thick/" target="_blank" rel="noopener">
         <div class="card-face tile-stem">
           <img src="assets/cards/card_02.png?v=20261024b" alt="" />
         </div>
@@ -419,7 +426,7 @@
           <span class="link">進入教材</span>
         </div>
       </a>
-<a class="card" href="https://dat-fgss.github.io/section-view/" target="_blank" rel="noopener">
+      <a class="card" href="https://dat-fgss.github.io/section-view/" target="_blank" rel="noopener">
         <div class="card-face tile-section">
           <img src="assets/cards/card_section-view.png?v=20261030b" alt="" />
         </div>
@@ -429,7 +436,26 @@
           <span class="link">進入教材</span>
         </div>
       </a>
-<a class="card" href="https://dat-fgss.github.io/prompt-test/" target="_blank" rel="noopener">
+    </div>
+  </section>
+
+  <section class="section" id="materials">
+    <div class="section-head">
+      <h2>教學材料</h2>
+      <p>以下為已上線教學頁，點擊即可進入互動教材。</p>
+    </div>
+    <div class="grid">
+      <a class="card" href="https://dat-fgss.github.io/color-simulator/" target="_blank" rel="noopener">
+        <div class="card-face tile-woodwork">
+          <img src="assets/cards/card_06.png?v=20261024b" alt="" />
+        </div>
+        <div class="card-meta">
+          <h3>顏色系統模擬器</h3>
+          <p>RGB／CMYK 等色彩模式互動模擬</p>
+          <span class="link">進入教材</span>
+        </div>
+      </a>
+      <a class="card" href="https://dat-fgss.github.io/prompt-test/" target="_blank" rel="noopener">
         <div class="card-face tile-mech">
           <img src="assets/cards/card_08.png?v=20261024b" alt="" />
         </div>
@@ -500,7 +526,7 @@
           <span class="link">進入教材</span>
         </div>
       </a>
-</div>
+    </div>
   </section>
 
   <section class="section" id="tools">
