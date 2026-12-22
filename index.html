@@ -114,8 +114,8 @@
     .hero {
       position: relative;
       width: 100%;
-      aspect-ratio: 16 / 9;
-      max-height: min(72vh, 640px);
+      aspect-ratio: 3 / 1;
+      max-height: 640px;
       overflow: hidden;
       background: #1a1a1a;
     }
@@ -148,15 +148,18 @@
 
 
     .hero img.hero-bg {
+      position: absolute;
+      inset: 0;
       width: 100%;
       height: 100%;
       object-fit: cover;
-      object-position: center right;
+      object-position: center center;
+      display: block;
     }
     .hero-overlay {
       position: absolute;
       inset: 0;
-      background: linear-gradient(90deg, rgba(10,20,18,0.82) 0%, rgba(10,20,18,0.55) 42%, rgba(10,20,18,0.15) 70%, transparent 100%);
+      background: linear-gradient(90deg, rgba(10,20,18,0.82) 0%, rgba(10,20,18,0.58) 52%, rgba(10,20,18,0.22) 82%, transparent 100%);
       display: flex;
       align-items: center;
     }
@@ -336,11 +339,23 @@
         gap: 0.85rem;
       }
       .nav-toggle { display: inline-block; }
-      .hero { max-height: none; aspect-ratio: 16/10; }
+      .hero { max-height: none; aspect-ratio: 3 / 1; }
     }
     @media (max-width: 560px) {
       .grid { grid-template-columns: 1fr; }
-      .hero-copy h1 { font-size: 1.75rem; }
+      .hero-copy h1 { font-size: 1.35rem; }
+      .hero {
+        aspect-ratio: auto;
+        height: 210px;
+        max-height: none;
+      }
+      .hero img.hero-bg {
+        object-fit: contain;
+        object-position: center center;
+      }
+      .hero-copy { padding: 0.6rem 0.5rem 0.6rem 0; }
+      .hero-copy .en { font-size: 0.95rem; margin-bottom: 0.35rem; }
+      .hero-copy .sub { font-size: 0.85rem; margin-bottom: 0.55rem; }
     }
   
     .nav-links a[href="#dse-review"],
@@ -379,14 +394,7 @@
   </div>
 
   <section class="hero" aria-label="主視覺">
-    <div class="hero-collage" aria-hidden="true">
-      <img class="hero-draw" src="assets/hero-draw.jpg" alt="" />
-      <img src="assets/hero-bridge.jpg" alt="" />
-      <div class="hero-collage-right">
-        <img src="assets/hero-circuit.jpg" alt="" />
-        <img src="assets/hero-steam.jpg" alt="" />
-      </div>
-    </div>
+    <img class="hero-bg" src="assets/hero-six.jpg" alt="" />
     <div class="hero-overlay">
       <div class="hero-copy">
         <h1>設計與應用科技科</h1>
