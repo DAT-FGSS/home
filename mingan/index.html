@@ -1,0 +1,2803 @@
+<!DOCTYPE html>
+<html lang="zh-HK">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>明暗法 — 光影與立體教學儀</title>
+  <script type="importmap">
+    {
+      "imports": {
+        "three": "https://cdn.jsdelivr.net/npm/three@0.170.0/build/three.module.js",
+        "three/addons/": "https://cdn.jsdelivr.net/npm/three@0.170.0/examples/jsm/"
+      }
+    }
+  </script>
+  <style id="rams-braun-ui-tokens">
+    :root {
+      --background: #EAE8E1;
+      --card: #F6F5F0;
+      --border: #CFCBC1;
+      --foreground: #1F1E1C;
+      --muted-foreground: #66645E;
+      --primary: #3B5B8C;
+      --primary-foreground: #F6F5F0;
+      --secondary: #E2DFD6;
+      --secondary-foreground: #1F1E1C;
+      --error: #DF5B26;
+      --success: #2E7D5B;
+      --warning: #C9822B;
+    }
+
+    * { box-sizing: border-box; }
+
+    html, body {
+      margin: 0;
+      padding: 0;
+      height: 100%;
+      background: var(--background);
+      color: var(--foreground);
+      font-family: "Inter", "Helvetica Neue", "Microsoft JhengHei", "PingFang TC", "Noto Sans TC", sans-serif;
+      -webkit-font-smoothing: antialiased;
+      font-feature-settings: "tnum" 1;
+    }
+
+    h1, h2, h3, p { margin: 0; }
+    button { font-family: inherit; }
+
+    /* ============================================================
+       rams-braun-ui Core Industrial Motifs
+       ============================================================ */
+    .idx-num {
+      font-family: ui-monospace, SFMono-Regular, Menlo, Monaco, Consolas, monospace;
+      font-variant-numeric: tabular-nums;
+      letter-spacing: -0.02em;
+    }
+
+    .braun-grille {
+      width: 44px;
+      height: 14px;
+      background-image: radial-gradient(color-mix(in srgb, var(--foreground) 34%, transparent) 1.2px, transparent 1.2px);
+      background-size: 5.5px 5.5px;
+      opacity: 0.72;
+      flex-shrink: 0;
+    }
+
+    .braun-well {
+      display: inline-flex;
+      align-items: center;
+      gap: 3px;
+      padding: 3px;
+      border-radius: 6px;
+      border: 1px solid var(--border);
+      background: color-mix(in srgb, var(--foreground) 5%, var(--background));
+    }
+    .braun-well.full {
+      display: flex;
+      width: 100%;
+    }
+
+    .braun-seg {
+      flex: 1;
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+      gap: 6px;
+      padding: 6px 10px;
+      border-radius: 4px;
+      font-size: 12.5px;
+      font-weight: 500;
+      color: var(--muted-foreground);
+      background: transparent;
+      border: none;
+      cursor: pointer;
+      white-space: nowrap;
+      transition: color 0.12s ease, background 0.12s ease;
+    }
+    .braun-seg:hover { color: var(--foreground); }
+    .braun-seg.active {
+      background: var(--card);
+      color: var(--foreground);
+      font-weight: 600;
+      box-shadow: inset 0 0 0 1px var(--border);
+    }
+
+    .braun-key {
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+      gap: 6px;
+      height: 30px;
+      padding: 0 11px;
+      border-radius: 5px;
+      border: 1px solid var(--border);
+      background: var(--card);
+      color: var(--foreground);
+      font-size: 12.5px;
+      font-weight: 500;
+      cursor: pointer;
+      white-space: nowrap;
+      transition: border-color 0.12s ease, background 0.12s ease;
+    }
+    .braun-key:hover { border-color: var(--foreground); }
+    .braun-key.active {
+      background: var(--foreground);
+      border-color: var(--foreground);
+      color: var(--card);
+    }
+    .braun-key-accent {
+      border-color: var(--error);
+      background: var(--error);
+      color: #FFFFFF;
+    }
+    .braun-key-accent:hover {
+      border-color: var(--error);
+      opacity: 0.92;
+    }
+    .braun-key-accent:disabled {
+      opacity: 0.65;
+      cursor: wait;
+    }
+
+    /* ============================================================
+       Studio Console Layout:
+       Left = 3D Thumbnail Specimen Gallery
+       Center = Three.js Studio Viewport
+       Right = All Lighting (XYZ, Type, Spread, Intensity) & Material Controls
+       ============================================================ */
+    .app-shell {
+      display: flex;
+      flex-direction: column;
+      height: 100vh;
+      max-width: 1720px;
+      margin: 0 auto;
+      padding: 12px 14px;
+      gap: 12px;
+    }
+
+    .top-header {
+      background: var(--card);
+      border: 1px solid var(--border);
+      border-radius: 6px;
+      padding: 11px 18px;
+      display: flex;
+      flex-wrap: wrap;
+      align-items: center;
+      justify-content: space-between;
+      gap: 12px;
+      flex-shrink: 0;
+      user-select: none;
+    }
+
+    .brand-block {
+      display: flex;
+      align-items: center;
+      gap: 13px;
+    }
+    .brand-title {
+      font-size: 22px;
+      font-weight: 600;
+      letter-spacing: -0.02em;
+      line-height: 1.05;
+    }
+    .brand-sub {
+      font-size: 12px;
+      color: var(--muted-foreground);
+      padding-left: 12px;
+      border-left: 1px solid var(--border);
+      letter-spacing: 0.02em;
+    }
+
+    .header-actions {
+      display: flex;
+      align-items: center;
+      gap: 8px;
+      flex-wrap: wrap;
+    }
+
+    .console-grid {
+      flex: 1;
+      min-height: 0;
+      display: grid;
+      grid-template-columns: 288px minmax(0, 1fr) 316px;
+      gap: 12px;
+    }
+
+    .panel {
+      background: var(--card);
+      border: 1px solid var(--border);
+      border-radius: 6px;
+      display: flex;
+      flex-direction: column;
+      min-height: 0;
+      overflow: hidden;
+      user-select: none;
+    }
+
+    .panel-head {
+      padding: 10px 14px;
+      border-bottom: 1px solid var(--border);
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 8px;
+      flex-shrink: 0;
+      background: color-mix(in srgb, var(--foreground) 1.5%, var(--card));
+    }
+    .panel-title {
+      font-size: 13px;
+      font-weight: 600;
+      letter-spacing: 0.02em;
+      display: flex;
+      align-items: center;
+      gap: 7px;
+    }
+    .panel-code {
+      font-size: 11px;
+      color: var(--muted-foreground);
+      text-transform: uppercase;
+      letter-spacing: 0.06em;
+    }
+
+    .panel-body {
+      padding: 12px 13px;
+      overflow-y: auto;
+      display: flex;
+      flex-direction: column;
+      gap: 12px;
+      flex: 1;
+      min-height: 0;
+    }
+
+    .panel-body::-webkit-scrollbar {
+      width: 6px;
+    }
+    .panel-body::-webkit-scrollbar-track {
+      background: transparent;
+    }
+    .panel-body::-webkit-scrollbar-thumb {
+      background: var(--border);
+      border-radius: 3px;
+    }
+
+    /* ============================================================
+       Left Panel: 3D Specimen Thumbnail Gallery
+       ============================================================ */
+    .thumb-group {
+      display: flex;
+      flex-direction: column;
+      gap: 7px;
+    }
+
+    .thumb-group-head {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      font-size: 11px;
+      font-weight: 600;
+      color: var(--muted-foreground);
+      letter-spacing: 0.04em;
+    }
+
+    .thumb-grid {
+      display: grid;
+      grid-template-columns: repeat(2, minmax(0, 1fr));
+      gap: 7px;
+    }
+
+    .thumb-card {
+      position: relative;
+      display: flex;
+      flex-direction: column;
+      padding: 0;
+      border-radius: 6px;
+      border: 1px solid var(--border);
+      background: var(--card);
+      overflow: hidden;
+      cursor: pointer;
+      text-align: left;
+      transition: border-color 0.12s ease, transform 0.08s ease;
+    }
+    .thumb-card:hover {
+      border-color: var(--foreground);
+    }
+    .thumb-card.active {
+      border-color: var(--foreground);
+      box-shadow: 0 0 0 1px var(--foreground);
+    }
+
+    .thumb-img-wrap {
+      position: relative;
+      width: 100%;
+      aspect-ratio: 4 / 3;
+      background-color: #EFECE5;
+      background-image:
+        linear-gradient(to right, color-mix(in srgb, var(--border) 35%, transparent) 1px, transparent 1px),
+        linear-gradient(to bottom, color-mix(in srgb, var(--border) 35%, transparent) 1px, transparent 1px);
+      background-size: 14px 14px;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      overflow: hidden;
+    }
+    .thumb-img-wrap img {
+      width: 100%;
+      height: 100%;
+      object-fit: contain;
+      display: block;
+    }
+
+    .thumb-idx-chip {
+      position: absolute;
+      top: 5px;
+      left: 5px;
+      font-size: 10px;
+      line-height: 1;
+      padding: 2px 5px;
+      border-radius: 3px;
+      background: color-mix(in srgb, var(--card) 92%, transparent);
+      border: 1px solid var(--border);
+      color: var(--muted-foreground);
+    }
+    .thumb-card.active .thumb-idx-chip {
+      background: var(--foreground);
+      border-color: var(--foreground);
+      color: var(--card);
+    }
+
+    .thumb-active-led {
+      position: absolute;
+      top: 6px;
+      right: 6px;
+      width: 7px;
+      height: 7px;
+      border-radius: 50%;
+      background: transparent;
+    }
+    .thumb-card.active .thumb-active-led {
+      background: var(--error);
+      box-shadow: 0 0 0 1.5px var(--card);
+    }
+
+    .thumb-footer {
+      padding: 5px 7px;
+      border-top: 1px solid var(--border);
+      background: var(--card);
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 4px;
+    }
+    .thumb-card.active .thumb-footer {
+      background: var(--foreground);
+      border-top-color: var(--foreground);
+      color: var(--card);
+    }
+    .thumb-name {
+      font-size: 11.5px;
+      font-weight: 600;
+      overflow: hidden;
+      text-overflow: ellipsis;
+      white-space: nowrap;
+    }
+
+    /* ============================================================
+       Center Stage: 3D Three.js Viewport
+       ============================================================ */
+    .stage-panel {
+      position: relative;
+      background: var(--card);
+      border: 1px solid var(--border);
+      border-radius: 6px;
+      overflow: hidden;
+      min-height: 0;
+      display: flex;
+      flex-direction: column;
+    }
+
+    #viewport {
+      width: 100%;
+      height: 100%;
+      position: relative;
+      cursor: grab;
+    }
+    #viewport:active { cursor: grabbing; }
+    #viewport canvas {
+      display: block;
+      width: 100%;
+      height: 100%;
+    }
+
+    .stage-hud-top {
+      position: absolute;
+      top: 12px;
+      left: 12px;
+      right: 12px;
+      display: flex;
+      align-items: flex-start;
+      justify-content: space-between;
+      gap: 10px;
+      pointer-events: none;
+      z-index: 4;
+    }
+
+    .hud-pill {
+      background: color-mix(in srgb, var(--card) 92%, transparent);
+      backdrop-filter: blur(6px);
+      border: 1px solid var(--border);
+      border-radius: 6px;
+      padding: 7px 12px;
+      display: inline-flex;
+      align-items: center;
+      gap: 9px;
+      pointer-events: auto;
+    }
+    .hud-dot {
+      width: 7px;
+      height: 7px;
+      border-radius: 50%;
+      background: var(--error);
+      flex-shrink: 0;
+    }
+    .hud-model-name {
+      font-size: 14px;
+      font-weight: 600;
+      letter-spacing: -0.01em;
+    }
+    .hud-telemetry {
+      font-size: 11.5px;
+      color: var(--muted-foreground);
+      display: inline-flex;
+      align-items: center;
+      gap: 9px;
+    }
+
+    .stage-hud-bottom {
+      position: absolute;
+      bottom: 12px;
+      left: 12px;
+      right: 12px;
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 8px;
+      pointer-events: none;
+      z-index: 4;
+    }
+    .hint-bar {
+      background: color-mix(in srgb, var(--card) 88%, transparent);
+      backdrop-filter: blur(4px);
+      border: 1px solid var(--border);
+      border-radius: 5px;
+      padding: 5px 10px;
+      font-size: 11.5px;
+      color: var(--muted-foreground);
+      display: inline-flex;
+      align-items: center;
+      gap: 10px;
+    }
+    .hint-key {
+      font-weight: 600;
+      color: var(--foreground);
+    }
+
+    /* ============================================================
+       Right Panel: All Lighting (XYZ, Spot Intensity) & Material Controls
+       ============================================================ */
+    .ctrl-block {
+      display: flex;
+      flex-direction: column;
+      gap: 7px;
+    }
+    .ctrl-divider {
+      border-top: 1px dashed var(--border);
+      padding-top: 12px;
+    }
+    .ctrl-label-row {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 8px;
+    }
+    .ctrl-label {
+      font-size: 12px;
+      font-weight: 600;
+      color: var(--foreground);
+      display: inline-flex;
+      align-items: center;
+      gap: 6px;
+    }
+    .ctrl-label .idx-num {
+      color: var(--muted-foreground);
+      font-weight: 500;
+      font-size: 11px;
+    }
+    .ctrl-val {
+      font-size: 12px;
+      color: var(--muted-foreground);
+    }
+
+    /* Braun Precision Sliders */
+    .braun-slider {
+      -webkit-appearance: none;
+      appearance: none;
+      width: 100%;
+      height: 6px;
+      border-radius: 3px;
+      background: var(--secondary);
+      border: 1px solid var(--border);
+      outline: none;
+      cursor: pointer;
+    }
+    .braun-slider::-webkit-slider-thumb {
+      -webkit-appearance: none;
+      appearance: none;
+      width: 16px;
+      height: 16px;
+      border-radius: 4px;
+      background: var(--foreground);
+      border: 2px solid var(--card);
+      box-shadow: 0 0 0 1px var(--foreground);
+      cursor: grab;
+    }
+    .braun-slider::-webkit-slider-thumb:active {
+      background: var(--error);
+      box-shadow: 0 0 0 1px var(--error);
+      cursor: grabbing;
+    }
+    .braun-slider::-moz-range-thumb {
+      width: 16px;
+      height: 16px;
+      border-radius: 4px;
+      background: var(--foreground);
+      border: 2px solid var(--card);
+      box-shadow: 0 0 0 1px var(--foreground);
+      cursor: grab;
+    }
+
+    .xyz-card {
+      display: flex;
+      flex-direction: column;
+      gap: 9px;
+      padding: 10px 11px;
+      border-radius: 6px;
+      border: 1px solid var(--border);
+      background: color-mix(in srgb, var(--foreground) 2.2%, var(--card));
+    }
+
+    .axis-row {
+      display: flex;
+      flex-direction: column;
+      gap: 4px;
+    }
+    .axis-head {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      font-size: 11.5px;
+    }
+    .axis-tag {
+      display: inline-flex;
+      align-items: center;
+      gap: 6px;
+      font-weight: 600;
+    }
+    .axis-pill {
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+      width: 18px;
+      height: 18px;
+      border-radius: 4px;
+      font-size: 11px;
+      font-weight: 700;
+      color: var(--card);
+    }
+    .axis-pill.x { background: #C85028; }
+    .axis-pill.y { background: #2E7D5B; }
+    .axis-pill.z { background: #3B5B8C; }
+
+    .axis-hint {
+      font-size: 10.5px;
+      font-weight: 400;
+      color: var(--muted-foreground);
+    }
+
+    .preset-row {
+      display: grid;
+      grid-template-columns: repeat(4, minmax(0, 1fr));
+      gap: 5px;
+      margin-top: 2px;
+    }
+    .preset-btn {
+      height: 26px;
+      padding: 0 4px;
+      border-radius: 4px;
+      border: 1px solid var(--border);
+      background: var(--card);
+      color: var(--foreground);
+      font-size: 11px;
+      font-weight: 500;
+      cursor: pointer;
+    }
+    .preset-btn:hover { border-color: var(--foreground); }
+    .preset-btn.active {
+      background: var(--foreground);
+      border-color: var(--foreground);
+      color: var(--card);
+    }
+
+    .spot-sub-panel {
+      display: flex;
+      flex-direction: column;
+      gap: 9px;
+      padding: 9px 10px;
+      border-radius: 6px;
+      background: color-mix(in srgb, var(--foreground) 3.5%, var(--card));
+      border: 1px solid var(--border);
+    }
+    .spot-sub-panel.hidden { display: none; }
+
+    .spot-sub-row {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 8px;
+    }
+    .spot-sub-label {
+      font-size: 11.5px;
+      font-weight: 600;
+      color: var(--muted-foreground);
+      white-space: nowrap;
+    }
+
+    .swatch-dot {
+      width: 10px;
+      height: 10px;
+      border-radius: 50%;
+      border: 1px solid rgba(31, 30, 28, 0.25);
+      display: inline-block;
+      flex-shrink: 0;
+    }
+
+    .led-indicator {
+      width: 7px;
+      height: 7px;
+      border-radius: 50%;
+      display: inline-block;
+      background: var(--border);
+    }
+    .led-indicator.on { background: var(--error); }
+
+    .refl-scale {
+      display: flex;
+      justify-content: space-between;
+      font-size: 10px;
+      color: var(--muted-foreground);
+      margin-top: -2px;
+    }
+
+    /* 5-Step Tonal Scale Teaching Reference */
+    .tone-scale {
+      display: flex;
+      flex-direction: column;
+      gap: 5px;
+      padding: 9px 10px;
+      border-radius: 6px;
+      border: 1px solid var(--border);
+      background: color-mix(in srgb, var(--foreground) 2.2%, var(--card));
+      margin-top: auto;
+    }
+    .tone-bar {
+      display: grid;
+      grid-template-columns: repeat(5, 1fr);
+      height: 13px;
+      border-radius: 3px;
+      overflow: hidden;
+      border: 1px solid var(--border);
+    }
+    .tone-labels {
+      display: grid;
+      grid-template-columns: repeat(5, 1fr);
+      font-size: 10px;
+      color: var(--muted-foreground);
+      text-align: center;
+    }
+
+    /* Responsive adjustments */
+    @media (max-width: 1160px) {
+      .app-shell {
+        height: auto;
+        min-height: 100vh;
+      }
+      .console-grid {
+        grid-template-columns: 264px minmax(0, 1fr);
+        grid-template-rows: 520px auto;
+      }
+      .panel-right {
+        grid-column: 1 / -1;
+      }
+    }
+    @media (max-width: 760px) {
+      .console-grid {
+        grid-template-columns: 1fr;
+        grid-template-rows: 420px auto auto;
+      }
+      .stage-panel { order: 1; }
+      .panel-left { order: 2; }
+      .panel-right { order: 3; }
+      .brand-sub { display: none; }
+      .thumb-grid { grid-template-columns: repeat(3, minmax(0, 1fr)); }
+    }
+  </style>
+</head>
+<body>
+  <div class="app-shell">
+    <!-- Braun Instrument Header Chassis -->
+    <header class="top-header">
+      <div class="brand-block">
+        <span class="braun-grille" aria-hidden="true"></span>
+        <h1 class="brand-title">明暗法</h1>
+      </div>
+
+      <div class="header-actions">
+        <a class="braun-key" href="../index.html" style="text-decoration:none;display:inline-flex;align-items:center;">返回 DAT 主頁</a>
+
+        <div class="braun-well" role="group" aria-label="投影視角">
+          <button id="cam-iso" type="button" class="braun-seg active">等軸測視角</button>
+          <button id="cam-persp" type="button" class="braun-seg">透視視角</button>
+        </div>
+        <button id="btn-toggle-gizmo" type="button" class="braun-key active" title="顯示或隱藏場景光源方向指示">
+          <span id="led-gizmo" class="led-indicator on"></span>
+          <span>光源標示</span>
+        </button>
+        <button id="btn-reset-cam" type="button" class="braun-key">↺ 重設視角</button>
+        <button id="btn-download-pdf" type="button" class="braun-key braun-key-accent" title="下載包含全部 11 個立體的 A4 練習紙 PDF">↓ 下載立體 PDF</button>
+      </div>
+    </header>
+
+    <!-- Main 3-Column Studio Console -->
+    <main class="console-grid">
+      <!-- LEFT PANEL: 3D Visual Thumbnail Gallery for All 11 Solids -->
+      <aside class="panel panel-left">
+        <div class="panel-head">
+          <span class="panel-title">
+            <span class="led-indicator on"></span>
+            選取立體
+          </span>
+        </div>
+
+        <div class="panel-body" id="thumb-gallery-root">
+          <!-- Populated with live-rendered 3D previews -->
+        </div>
+      </aside>
+
+      <!-- CENTER STAGE: 3D Three.js Canvas -->
+      <section class="stage-panel">
+        <div class="stage-hud-top">
+          <div class="hud-pill">
+            <span class="hud-dot"></span>
+            <span id="hud-idx" class="idx-num" style="font-size:12px; color:var(--muted-foreground);">01</span>
+            <span id="hud-name" class="hud-model-name">正方體</span>
+          </div>
+
+          <div class="hud-pill hud-telemetry">
+            <span id="hud-light-mode">平行光源</span>
+          </div>
+        </div>
+
+        <div id="viewport"></div>
+
+        <div class="stage-hud-bottom">
+          <div class="hint-bar">
+            <span><span class="hint-key">左鍵拖曳</span> 旋轉觀察</span>
+            <span><span class="hint-key">滾輪</span> 縮放</span>
+            <span><span class="hint-key">右鍵拖曳</span> 平移</span>
+          </div>
+          <div class="hint-bar">
+            <span id="hud-mat-note">反射率 0% · 霧面石膏漫反射</span>
+          </div>
+        </div>
+      </section>
+
+      <!-- RIGHT PANEL: All Lighting (XYZ, Type, Spread, Spot Intensity) & Material Parameters -->
+      <aside class="panel panel-right">
+        <div class="panel-head">
+          <span class="panel-title">光源與材質控制</span>
+        </div>
+
+        <div class="panel-body">
+          <!-- 01. Light Source Type + Spotlight Spread & Intensity -->
+          <div class="ctrl-block">
+            <div class="ctrl-label-row">
+              <span class="ctrl-label"><span class="idx-num">01</span>光源類型</span>
+              <span id="lbl-light-desc" class="ctrl-val" style="font-size:11px;">均勻平行光線</span>
+            </div>
+            <div class="braun-well full" role="group" aria-label="光源類型">
+              <button type="button" class="braun-seg active" data-light="directional">平行光源</button>
+              <button type="button" class="braun-seg" data-light="spot">射燈</button>
+            </div>
+
+            <!-- Spotlight Controls (Visible when SpotLight is selected) -->
+            <div id="spot-sub-panel" class="spot-sub-panel hidden">
+              <div class="spot-sub-row">
+                <span class="spot-sub-label">射燈光束</span>
+                <div class="braun-well" style="flex:1;" role="group" aria-label="射燈聚散">
+                  <button type="button" class="braun-seg active" data-spread="narrow">聚光</button>
+                  <button type="button" class="braun-seg" data-spread="wide">散光</button>
+                </div>
+              </div>
+
+              <div class="axis-row">
+                <div class="axis-head">
+                  <label class="spot-sub-label" for="slider-spot-intensity">射燈強度</label>
+                  <span id="val-spot-intensity" class="idx-num ctrl-val">100%</span>
+                </div>
+                <input id="slider-spot-intensity" class="braun-slider" type="range" min="10" max="250" step="5" value="100" />
+                <div class="refl-scale idx-num">
+                  <span>10%</span>
+                  <span>100%</span>
+                  <span>250%</span>
+                </div>
+              </div>
+            </div>
+          </div>
+
+          <!-- 02. Light Position X, Y, Z -->
+          <div class="ctrl-block ctrl-divider">
+            <div class="ctrl-label-row">
+              <span class="ctrl-label"><span class="idx-num">02</span>光源位置（X / Y / Z）</span>
+              <button id="btn-reset-xyz" type="button" class="braun-key" style="height:23px; padding:0 8px; font-size:11px;">預設</button>
+            </div>
+
+            <div class="xyz-card">
+              <!-- X Axis -->
+              <div class="axis-row">
+                <div class="axis-head">
+                  <label class="axis-tag" for="slider-x">
+                    <span class="axis-pill x idx-num">X</span>
+                    <span class="axis-hint">左 ↔ 右</span>
+                  </label>
+                </div>
+                <input id="slider-x" class="braun-slider" type="range" min="-10" max="10" step="0.2" value="-5.0" />
+              </div>
+
+              <!-- Y Axis -->
+              <div class="axis-row">
+                <div class="axis-head">
+                  <label class="axis-tag" for="slider-y">
+                    <span class="axis-pill y idx-num">Y</span>
+                    <span class="axis-hint">高度 低 ↔ 高</span>
+                  </label>
+                </div>
+                <input id="slider-y" class="braun-slider" type="range" min="1" max="24" step="0.2" value="7.0" />
+              </div>
+
+              <!-- Z Axis -->
+              <div class="axis-row">
+                <div class="axis-head">
+                  <label class="axis-tag" for="slider-z">
+                    <span class="axis-pill z idx-num">Z</span>
+                    <span class="axis-hint">後 ↔ 前</span>
+                  </label>
+                </div>
+                <input id="slider-z" class="braun-slider" type="range" min="-10" max="10" step="0.2" value="4.0" />
+              </div>
+
+              <!-- Quick XYZ Presets -->
+              <div class="preset-row" id="xyz-presets">
+                <button type="button" class="preset-btn active" data-x="-5" data-y="7" data-z="4">左上</button>
+                <button type="button" class="preset-btn" data-x="5" data-y="7" data-z="-4">右上</button>
+                <button type="button" class="preset-btn" data-x="5" data-y="5" data-z="6">正前</button>
+                <button type="button" class="preset-btn" data-x="-1" data-y="20" data-z="1">頂光</button>
+              </div>
+            </div>
+          </div>
+
+          <!-- 03. Solid Color Tone -->
+          <div class="ctrl-block ctrl-divider">
+            <div class="ctrl-label-row">
+              <span class="ctrl-label"><span class="idx-num">03</span>立體顏色</span>
+              <span id="lbl-color-desc" class="ctrl-val" style="font-size:11px;">石膏中性灰白</span>
+            </div>
+            <div class="braun-well full" role="group" aria-label="立體顏色">
+              <button type="button" class="braun-seg" data-color="warm">
+                <span class="swatch-dot" style="background:#D99A70;"></span>暖色
+              </button>
+              <button type="button" class="braun-seg" data-color="cool">
+                <span class="swatch-dot" style="background:#7E9CB6;"></span>冷色
+              </button>
+              <button type="button" class="braun-seg active" data-color="neutral">
+                <span class="swatch-dot" style="background:#DFDCD4;"></span>中性色
+              </button>
+            </div>
+          </div>
+
+          <!-- 04. Shadow Toggle -->
+          <div class="ctrl-block ctrl-divider">
+            <div class="ctrl-label-row">
+              <span class="ctrl-label"><span class="idx-num">04</span>影子</span>
+              <span id="lbl-shadow-desc" class="ctrl-val" style="font-size:11px;">顯示投影與自影</span>
+            </div>
+            <div class="braun-well full" role="group" aria-label="影子開關">
+              <button type="button" class="braun-seg active" data-shadow="on">有影子</button>
+              <button type="button" class="braun-seg" data-shadow="off">沒有影子</button>
+            </div>
+          </div>
+
+          <!-- 05. Continuous Reflectivity Slider (0% - 100%) -->
+          <div class="ctrl-block ctrl-divider">
+            <div class="ctrl-label-row">
+              <label class="ctrl-label" for="slider-reflectivity">
+                <span class="idx-num">05</span>表面反射率
+              </label>
+              <span id="val-reflectivity" class="idx-num ctrl-val" style="font-weight:600; color:var(--foreground);">0%</span>
+            </div>
+            <input id="slider-reflectivity" class="braun-slider" type="range" min="0" max="100" step="1" value="0" />
+            <div class="refl-scale">
+              <span>0% 啞光霧面</span>
+              <span>50% 半光澤</span>
+              <span>100% 高光鏡感</span>
+            </div>
+          </div>
+
+          <!-- Teaching Reference: 5-Tone Value Scale -->
+          <div class="tone-scale">
+            <div class="ctrl-label-row">
+              <span class="ctrl-label" style="font-size:11px;">明暗五調觀察參考</span>
+              <span class="idx-num" style="font-size:10px; color:var(--muted-foreground);">亮 → 暗</span>
+            </div>
+            <div class="tone-bar">
+              <span style="background:#F7F5F0;"></span>
+              <span style="background:#D9D5CC;"></span>
+              <span style="background:#A8A49B;"></span>
+              <span style="background:#66635C;"></span>
+              <span style="background:#2B2926;"></span>
+            </div>
+            <div class="tone-labels">
+              <span>高光</span>
+              <span>亮面</span>
+              <span>灰面</span>
+              <span>暗面</span>
+              <span>投影</span>
+            </div>
+          </div>
+        </div>
+      </aside>
+    </main>
+  </div>
+
+  <script type="module">
+    import * as THREE from 'three';
+    import { OrbitControls } from 'three/addons/controls/OrbitControls.js';
+
+    // =========================================================================
+    // 1. STATE & CONFIGURATION
+    // =========================================================================
+    const COLOR_PRESETS = {
+      warm:    { hex: 0xD99A70, label: '暖陶土色' },
+      cool:    { hex: 0x7E9CB6, label: '冷灰藍色' },
+      neutral: { hex: 0xE2DFD7, label: '石膏中性灰白' },
+    };
+
+    const state = {
+      modelId: 'cube',
+      lightType: 'directional', // 'directional' | 'spot'
+      spotSpread: 'narrow',     // 'narrow' (聚光) | 'wide' (散光)
+      spotIntensityPct: 100,    // 10..250 (%)
+      lightX: -5.0,
+      lightY: 7.0,
+      lightZ: 4.0,
+      colorTone: 'neutral',     // 'warm' | 'cool' | 'neutral'
+      shadows: true,
+      reflectivityPct: 0,       // 0..100 (%)
+      cameraMode: 'iso',        // 'iso' | 'persp'
+      showGizmo: true,
+    };
+
+    // =========================================================================
+    // 2. THREE.JS SCENE, RENDERER, STUDIO ENVIRONMENT & CAMERAS
+    // =========================================================================
+    const viewportEl = document.getElementById('viewport');
+    const scene = new THREE.Scene();
+    scene.background = new THREE.Color(0xF1EFE9);
+
+    const renderer = new THREE.WebGLRenderer({
+      antialias: true,
+      powerPreference: 'high-performance',
+    });
+    renderer.setPixelRatio(Math.min(window.devicePixelRatio || 1, 2));
+    renderer.shadowMap.enabled = true;
+    renderer.shadowMap.type = THREE.PCFSoftShadowMap;
+    renderer.toneMapping = THREE.ACESFilmicToneMapping;
+    renderer.toneMappingExposure = 1.04;
+    viewportEl.appendChild(renderer.domElement);
+
+    // Procedural high-contrast studio softbox environment map for MeshPhysicalMaterial
+    function createStudioEnvMap(rendererInstance) {
+      const pmrem = new THREE.PMREMGenerator(rendererInstance);
+      pmrem.compileEquirectangularShader();
+
+      const envScene = new THREE.Scene();
+      envScene.background = new THREE.Color(0x4E4C47);
+
+      const mkPanel = (w, h, color, pos, rot) => {
+        const mesh = new THREE.Mesh(
+          new THREE.PlaneGeometry(w, h),
+          new THREE.MeshBasicMaterial({ color, side: THREE.DoubleSide })
+        );
+        mesh.position.set(...pos);
+        mesh.rotation.set(...rot);
+        envScene.add(mesh);
+      };
+
+      // Overhead crisp studio softbox
+      mkPanel(9, 9, 0xFFFFFF, [0, 9, 0], [Math.PI / 2, 0, 0]);
+      // Left warm key softbox strip
+      mkPanel(6.5, 5.5, 0xFFFBF0, [-9, 4.8, 5], [0, Math.PI * 0.35, 0]);
+      // Right cool fill reflector
+      mkPanel(5.5, 4.2, 0xDCE6F2, [9.5, 3.2, 2], [0, -Math.PI * 0.45, 0]);
+      // Back rim strip
+      mkPanel(7.5, 2.5, 0xF2EFE6, [0, 4.5, -9.5], [0, 0, 0]);
+      // Ground studio floor bounce
+      mkPanel(24, 24, 0x7A7770, [0, -4, 0], [-Math.PI / 2, 0, 0]);
+
+      const rt = pmrem.fromScene(envScene, 0.032);
+      pmrem.dispose();
+      return rt.texture;
+    }
+
+    const studioEnvMap = createStudioEnvMap(renderer);
+
+    // Cameras: Orthographic (Isometric) & Perspective
+    const ISO_FRUSTUM = 5.4;
+    const orthoCam = new THREE.OrthographicCamera(-ISO_FRUSTUM, ISO_FRUSTUM, ISO_FRUSTUM, -ISO_FRUSTUM, 0.1, 80);
+    const perspCam = new THREE.PerspectiveCamera(34, 1, 0.1, 80);
+    let activeCamera = orthoCam;
+
+    const DEFAULT_TARGET = new THREE.Vector3(0, 0.96, 0);
+    const DEFAULT_CAM_OFFSET = new THREE.Vector3(6.8, 5.4, 6.8);
+
+    function resetCameraPositions() {
+      orthoCam.position.copy(DEFAULT_TARGET).add(DEFAULT_CAM_OFFSET);
+      orthoCam.zoom = 1.05;
+      orthoCam.updateProjectionMatrix();
+
+      perspCam.position.copy(DEFAULT_TARGET).add(DEFAULT_CAM_OFFSET.clone().multiplyScalar(0.76));
+      perspCam.updateProjectionMatrix();
+
+      if (controls) {
+        controls.target.copy(DEFAULT_TARGET);
+        controls.update();
+      }
+    }
+
+    let controls = new OrbitControls(activeCamera, renderer.domElement);
+    controls.enableDamping = true;
+    controls.dampingFactor = 0.07;
+    controls.maxPolarAngle = Math.PI * 0.492;
+    controls.minDistance = 2.6;
+    controls.maxDistance = 20;
+    controls.minZoom = 0.55;
+    controls.maxZoom = 2.8;
+    resetCameraPositions();
+
+    function switchCamera(mode) {
+      if (state.cameraMode === mode) return;
+      const prevPos = activeCamera.position.clone();
+      const prevTarget = controls.target.clone();
+      const dir = prevPos.clone().sub(prevTarget).normalize();
+
+      state.cameraMode = mode;
+      activeCamera = mode === 'iso' ? orthoCam : perspCam;
+
+      const dist = mode === 'iso' ? 11.2 : 8.4;
+      activeCamera.position.copy(prevTarget).add(dir.multiplyScalar(dist));
+      if (mode === 'iso') {
+        orthoCam.zoom = 1.05;
+        orthoCam.updateProjectionMatrix();
+      }
+
+      controls.dispose();
+      controls = new OrbitControls(activeCamera, renderer.domElement);
+      controls.enableDamping = true;
+      controls.dampingFactor = 0.07;
+      controls.maxPolarAngle = Math.PI * 0.492;
+      controls.minDistance = 2.6;
+      controls.maxDistance = 20;
+      controls.minZoom = 0.55;
+      controls.maxZoom = 2.8;
+      controls.target.copy(prevTarget);
+      controls.update();
+      handleResize();
+    }
+
+    // =========================================================================
+    // 3. STUDIO FLOOR, SUBTLE GRID & MATERIALS (MeshPhysicalMaterial)
+    // =========================================================================
+    const floorMat = new THREE.MeshPhysicalMaterial({
+      color: 0xECEAE2,
+      roughness: 0.94,
+      metalness: 0.0,
+      clearcoat: 0.0,
+      reflectivity: 0.04,
+      envMap: null,
+      envMapIntensity: 0.0,
+    });
+
+    const floorMesh = new THREE.Mesh(new THREE.PlaneGeometry(36, 36), floorMat);
+    floorMesh.rotation.x = -Math.PI / 2;
+    floorMesh.position.y = -0.002;
+    floorMesh.receiveShadow = true;
+    scene.add(floorMesh);
+
+    const floorGrid = new THREE.GridHelper(18, 18, 0xD3CFC4, 0xE2DFD7);
+    floorGrid.position.y = 0.001;
+    floorGrid.material.transparent = true;
+    floorGrid.material.opacity = 0.42;
+    scene.add(floorGrid);
+
+    // Primary MeshPhysicalMaterial for all teaching solids
+    const solidMaterial = new THREE.MeshPhysicalMaterial({
+      color: COLOR_PRESETS.neutral.hex,
+      roughness: 0.94,
+      metalness: 0.0,
+      clearcoat: 0.0,
+      clearcoatRoughness: 0.45,
+      ior: 1.52,
+      reflectivity: 0.0,
+      envMap: null,
+      envMapIntensity: 0.0,
+      polygonOffset: true,
+      polygonOffsetFactor: 1,
+      polygonOffsetUnits: 1,
+    });
+
+    // Subtle thin dark-charcoal edge line material ("立體用幼的線畫出, 線不要太明顯")
+    const thinEdgeMaterial = new THREE.LineBasicMaterial({
+      color: 0x262421,
+      transparent: true,
+      opacity: 0.20,
+      depthWrite: false,
+    });
+
+    // Dark recessed accent material (for subtle interior slots)
+    const slotDarkMaterial = new THREE.MeshPhysicalMaterial({
+      color: 0x3E3C38,
+      roughness: 0.92,
+      metalness: 0.0,
+      clearcoat: 0.0,
+    });
+
+    function syncMaterialProps() {
+      const preset = COLOR_PRESETS[state.colorTone];
+      solidMaterial.color.setHex(preset.hex);
+
+      // Continuous reflectivity 0..100% mapped onto MeshPhysicalMaterial
+      const r = state.reflectivityPct / 100;
+      solidMaterial.roughness = 0.94 - 0.84 * Math.pow(r, 0.80);
+      solidMaterial.metalness = 0.18 * Math.pow(r, 1.45);
+      solidMaterial.clearcoat = Math.min(1.0, r * 1.15);
+      solidMaterial.clearcoatRoughness = 0.44 - 0.39 * r;
+      solidMaterial.reflectivity = r;
+      solidMaterial.envMap = r > 0.005 ? studioEnvMap : null;
+      solidMaterial.envMapIntensity = 0.92 * Math.pow(r, 0.88);
+      solidMaterial.needsUpdate = true;
+
+      // Subtle floor sheen & upward reflected light scaling with reflectivity
+      floorMat.roughness = 0.95 - 0.50 * r;
+      floorMat.clearcoat = 0.28 * r;
+      floorMat.clearcoatRoughness = 0.40 - 0.16 * r;
+      floorMat.envMap = r > 0.05 ? studioEnvMap : null;
+      floorMat.envMapIntensity = 0.28 * r;
+      floorMat.needsUpdate = true;
+
+      bounceLight.intensity = 0.07 + 0.24 * r;
+
+      document.getElementById('lbl-color-desc').textContent = preset.label;
+      document.getElementById('val-reflectivity').textContent = `${state.reflectivityPct}%`;
+
+      let finishLabel = '霧面石膏漫反射';
+      if (state.reflectivityPct >= 75) finishLabel = '高光清漆鏡面感・強高光與環境反射';
+      else if (state.reflectivityPct >= 35) finishLabel = '半光澤陶瓷質感・柔和過渡高光';
+      else if (state.reflectivityPct > 0) finishLabel = '微啞光表面・輕微高光層次';
+      document.getElementById('hud-mat-note').textContent = `反射率 ${state.reflectivityPct}% · ${finishLabel}`;
+    }
+
+    // =========================================================================
+    // 4. LIGHTING RIG (Parallel DirectionalLight, SpotLight Narrow/Wide + Intensity)
+    // =========================================================================
+    const hemiLight = new THREE.HemisphereLight(0xFAF8F3, 0xB8B4AA, 0.38);
+    scene.add(hemiLight);
+
+    const bounceLight = new THREE.DirectionalLight(0xF5F1E8, 0.07);
+    bounceLight.position.set(0, -4, 0);
+    scene.add(bounceLight);
+
+    // Parallel Directional Light (平行光源)
+    const dirLight = new THREE.DirectionalLight(0xFFFDF8, 2.35);
+    dirLight.castShadow = true;
+    dirLight.shadow.mapSize.set(2048, 2048);
+    dirLight.shadow.camera.near = 0.5;
+    dirLight.shadow.camera.far = 56;
+    const sBound = 4.8;
+    dirLight.shadow.camera.left = -sBound;
+    dirLight.shadow.camera.right = sBound;
+    dirLight.shadow.camera.top = sBound;
+    dirLight.shadow.camera.bottom = -sBound;
+    dirLight.shadow.bias = -0.0005;
+    dirLight.shadow.normalBias = 0.024;
+    dirLight.target.position.set(0, 0.90, 0);
+    scene.add(dirLight);
+    scene.add(dirLight.target);
+
+    // Spotlight (射燈 — 聚光 / 散光 + 可調強度)
+    const spotLight = new THREE.SpotLight(0xFFFDF6, 95, 65, Math.PI / 8, 0.20, 1.10);
+    spotLight.castShadow = true;
+    spotLight.shadow.mapSize.set(2048, 2048);
+    spotLight.shadow.camera.near = 0.8;
+    spotLight.shadow.camera.far = 56;
+    spotLight.shadow.bias = -0.0004;
+    spotLight.shadow.normalBias = 0.024;
+    spotLight.target.position.set(0, 0.90, 0);
+    spotLight.visible = false;
+    scene.add(spotLight);
+    scene.add(spotLight.target);
+
+    // =========================================================================
+    // 5. VISUAL 3D LIGHT GIZMO (Parallel Arrows / Spotlight Housing & Beam)
+    // =========================================================================
+    const gizmoGroup = new THREE.Group();
+    scene.add(gizmoGroup);
+
+    const parallelGizmo = new THREE.Group();
+    const arrowMat = new THREE.MeshBasicMaterial({ color: 0xDF5B26 });
+    [[-0.30, 0.10], [0, 0], [0.30, -0.10]].forEach(([ox, oy]) => {
+      const shaft = new THREE.Mesh(new THREE.CylinderGeometry(0.017, 0.017, 0.74, 12), arrowMat);
+      shaft.rotation.x = Math.PI / 2;
+      shaft.position.set(ox, oy, 0);
+      const head = new THREE.Mesh(new THREE.ConeGeometry(0.058, 0.19, 14), arrowMat);
+      head.rotation.x = Math.PI / 2;
+      head.position.set(ox, oy, 0.43);
+      parallelGizmo.add(shaft, head);
+    });
+    gizmoGroup.add(parallelGizmo);
+
+    const spotGizmo = new THREE.Group();
+    const lampBodyMat = new THREE.MeshBasicMaterial({ color: 0x2B2926 });
+    const lampRingMat = new THREE.MeshBasicMaterial({ color: 0xDF5B26 });
+    const lampCan = new THREE.Mesh(new THREE.CylinderGeometry(0.11, 0.19, 0.36, 20), lampBodyMat);
+    lampCan.rotation.x = Math.PI / 2;
+    const lampRing = new THREE.Mesh(new THREE.TorusGeometry(0.19, 0.018, 10, 28), lampRingMat);
+    lampRing.position.z = 0.18;
+    spotGizmo.add(lampCan, lampRing);
+
+    const beamLineMat = new THREE.LineBasicMaterial({
+      color: 0xDF5B26,
+      transparent: true,
+      opacity: 0.42,
+    });
+    let spotBeamLines = null;
+    function rebuildSpotBeamGizmo(angleRad) {
+      if (spotBeamLines) {
+        spotGizmo.remove(spotBeamLines);
+        spotBeamLines.geometry.dispose();
+      }
+      const len = 1.15;
+      const r = Math.tan(angleRad) * len;
+      const pts = [];
+      const rays = 8;
+      for (let i = 0; i < rays; i++) {
+        const a = (i / rays) * Math.PI * 2;
+        pts.push(new THREE.Vector3(Math.cos(a) * 0.16, Math.sin(a) * 0.16, 0.18));
+        pts.push(new THREE.Vector3(Math.cos(a) * r, Math.sin(a) * r, 0.18 + len));
+      }
+      const segs = 32;
+      for (let i = 0; i < segs; i++) {
+        const a1 = (i / segs) * Math.PI * 2;
+        const a2 = ((i + 1) / segs) * Math.PI * 2;
+        pts.push(new THREE.Vector3(Math.cos(a1) * r, Math.sin(a1) * r, 0.18 + len));
+        pts.push(new THREE.Vector3(Math.cos(a2) * r, Math.sin(a2) * r, 0.18 + len));
+      }
+      const geo = new THREE.BufferGeometry().setFromPoints(pts);
+      spotBeamLines = new THREE.LineSegments(geo, beamLineMat);
+      spotGizmo.add(spotBeamLines);
+    }
+    gizmoGroup.add(spotGizmo);
+
+    function syncLighting() {
+      const target = new THREE.Vector3(0, 0.90, 0);
+      const rawPos = new THREE.Vector3(state.lightX, state.lightY, state.lightZ);
+      const dirVec = rawPos.clone().sub(target);
+      if (dirVec.lengthSq() < 0.01) dirVec.set(-1, 1.2, 0.8);
+      const unitDir = dirVec.clone().normalize();
+
+      // DirectionalLight shines from exact direction vector (at comfortable shadow frustum distance)
+      dirLight.position.copy(target).addScaledVector(unitDir, 9.5);
+      // SpotLight sits at exact user-specified (X, Y, Z) world coordinates
+      spotLight.position.copy(rawPos);
+
+      const isDir = state.lightType === 'directional';
+      dirLight.visible = isDir;
+      spotLight.visible = !isDir;
+
+      if (!isDir) {
+        const intensityScale = state.spotIntensityPct / 100;
+        if (state.spotSpread === 'narrow') {
+          spotLight.angle = THREE.MathUtils.degToRad(18);
+          spotLight.penumbra = 0.16;
+          spotLight.decay = 1.10;
+          spotLight.intensity = 72 * intensityScale;
+        } else {
+          spotLight.angle = THREE.MathUtils.degToRad(44);
+          spotLight.penumbra = 0.72;
+          spotLight.decay = 1.08;
+          spotLight.intensity = 64 * intensityScale;
+        }
+        rebuildSpotBeamGizmo(spotLight.angle);
+      }
+
+      // Shadows toggle
+      dirLight.castShadow = state.shadows && isDir;
+      spotLight.castShadow = state.shadows && !isDir;
+      floorMesh.receiveShadow = state.shadows;
+      if (currentModelGroup) {
+        currentModelGroup.traverse((obj) => {
+          if (obj.isMesh) {
+            obj.castShadow = state.shadows;
+            obj.receiveShadow = state.shadows;
+          }
+        });
+      }
+
+      // Position visual gizmo neatly inside the stage along the exact light direction
+      gizmoGroup.visible = state.showGizmo;
+      const gizmoDist = isDir ? 2.85 : Math.min(Math.max(dirVec.length() * 0.55, 2.5), 3.35);
+      const gPos = target.clone().addScaledVector(unitDir, gizmoDist);
+      parallelGizmo.visible = isDir;
+      spotGizmo.visible = !isDir;
+      parallelGizmo.position.copy(gPos);
+      parallelGizmo.lookAt(target);
+      spotGizmo.position.copy(gPos);
+      spotGizmo.lookAt(target);
+
+      // Update UI telemetry
+      const modeText = isDir
+        ? '平行光源'
+        : `射燈（${state.spotSpread === 'narrow' ? '聚光' : '散光'} · ${state.spotIntensityPct}%）`;
+      document.getElementById('hud-light-mode').textContent = modeText;
+      document.getElementById('lbl-light-desc').textContent = isDir
+        ? '均勻平行光線'
+        : (state.spotSpread === 'narrow' ? '集中光束・明暗對比強' : '寬廣散射・過渡較柔和');
+      document.getElementById('lbl-shadow-desc').textContent = state.shadows ? '顯示投影與自影' : '已關閉陰影';
+    }
+
+    // =========================================================================
+    // 6. GEOMETRY HELPERS (Parameterized so thumbnails & stage share exact builds!)
+    // =========================================================================
+    function createPartAdder(mainMat, edgeMat, darkMat, castRecvShadow) {
+      return function addPart(group, geo, {
+        mat = mainMat,
+        edgeThreshold = 22,
+        skipEdges = false,
+        pos = null,
+        rot = null,
+      } = {}) {
+        const mesh = new THREE.Mesh(geo, mat);
+        mesh.castShadow = castRecvShadow;
+        mesh.receiveShadow = castRecvShadow;
+        if (pos) mesh.position.set(...pos);
+        if (rot) mesh.rotation.set(...rot);
+        if (!skipEdges) {
+          const edges = new THREE.EdgesGeometry(geo, edgeThreshold);
+          if (edges.attributes.position && edges.attributes.position.count > 0) {
+            const lines = new THREE.LineSegments(edges, edgeMat);
+            lines.renderOrder = 2;
+            mesh.add(lines);
+          }
+        }
+        group.add(mesh);
+        return mesh;
+      };
+    }
+
+    function groundAndCenter(group) {
+      group.updateMatrixWorld(true);
+      const box = new THREE.Box3().setFromObject(group);
+      const center = new THREE.Vector3();
+      box.getCenter(center);
+      group.position.x -= center.x;
+      group.position.z -= center.z;
+      group.position.y -= box.min.y;
+      return group;
+    }
+
+    // =========================================================================
+    // 7. ALL 11 TEACHING MODELS (5 Basic Primitives + 6 New Attachment Solids)
+    // =========================================================================
+
+    // --- 01. 正方體 (Cube) ---
+    function buildCube(ctx) {
+      const g = new THREE.Group();
+      ctx.addPart(g, new THREE.BoxGeometry(2.05, 2.05, 2.05), { edgeThreshold: 20 });
+      return groundAndCenter(g);
+    }
+
+    // --- 02. 六角柱體 (Hexagonal Prism) ---
+    function buildHexPrism(ctx) {
+      const g = new THREE.Group();
+      const geo = new THREE.CylinderGeometry(1.16, 1.16, 2.25, 6).toNonIndexed();
+      geo.computeVertexNormals();
+      ctx.addPart(g, geo, { edgeThreshold: 20 });
+      return groundAndCenter(g);
+    }
+
+    // --- 03. 圓柱體 (Cylinder) ---
+    function buildCylinder(ctx) {
+      const g = new THREE.Group();
+      ctx.addPart(g, new THREE.CylinderGeometry(1.06, 1.06, 2.35, 64), { edgeThreshold: 32 });
+      return groundAndCenter(g);
+    }
+
+    // --- 04. 圓錐體 (Cone) ---
+    function buildCone(ctx) {
+      const g = new THREE.Group();
+      ctx.addPart(g, new THREE.ConeGeometry(1.22, 2.55, 64), { edgeThreshold: 32 });
+      return groundAndCenter(g);
+    }
+
+    // --- 05. 球體 (Sphere) ---
+    function buildSphere(ctx) {
+      const g = new THREE.Group();
+      ctx.addPart(g, new THREE.SphereGeometry(1.22, 64, 48), { skipEdges: true });
+      return groundAndCenter(g);
+    }
+
+    // --- 06. 掀蓋三格收納盒 (Attachment Page 1 Top) ---
+    function buildOpenLidThreeBox(ctx) {
+      const g = new THREE.Group();
+      ctx.addPart(g, new THREE.BoxGeometry(3.04, 0.08, 1.08), {
+        pos: [0, 0.04, 0],
+        edgeThreshold: 20,
+      });
+
+      const blockSize = 0.94, blockH = 0.96, gap = 0.04;
+      [-1, 0, 1].forEach((idx) => {
+        ctx.addPart(g, new THREE.BoxGeometry(blockSize, blockH, blockSize), {
+          pos: [idx * (blockSize + gap), 0.08 + blockH / 2, 0],
+          edgeThreshold: 20,
+        });
+      });
+
+      const lidLen = 2.94, t = 0.045, hingeY = 1.04, hingeZ = -0.49;
+      const dx1 = -1.02, dy1 = 0.56;
+      const len1 = Math.hypot(dx1, dy1);
+      const ang1 = Math.atan2(dy1, -dx1);
+      const m1 = ctx.addPart(g, new THREE.BoxGeometry(lidLen, t, len1), { edgeThreshold: 22 });
+      m1.position.set(0, hingeY + dy1 / 2, hingeZ + dx1 / 2);
+      m1.rotation.x = ang1;
+
+      const wallH = 0.94;
+      ctx.addPart(g, new THREE.BoxGeometry(lidLen, wallH, t), {
+        pos: [0, hingeY + dy1 + wallH / 2 - t / 2, hingeZ + dx1 + t / 2],
+        edgeThreshold: 22,
+      });
+
+      const triShape = new THREE.Shape();
+      triShape.moveTo(0, 0);
+      triShape.lineTo(1.02, 0.56);
+      triShape.lineTo(1.02, 1.48);
+      triShape.closePath();
+
+      const triGeo = new THREE.ExtrudeGeometry(triShape, { depth: t, bevelEnabled: false });
+      triGeo.rotateY(Math.PI / 2);
+
+      ctx.addPart(g, triGeo, { pos: [-lidLen / 2, hingeY, hingeZ], edgeThreshold: 22 });
+      ctx.addPart(g, triGeo.clone(), { pos: [lidLen / 2 - t, hingeY, hingeZ], edgeThreshold: 22 });
+
+      const diagPts = [
+        new THREE.Vector3(-1.455, 1.04, -0.47),
+        new THREE.Vector3(-1.455, 0.08, 0.47),
+      ];
+      g.add(new THREE.Line(new THREE.BufferGeometry().setFromPoints(diagPts), ctx.edgeMat));
+
+      g.rotation.y = Math.PI * 0.14;
+      return groundAndCenter(g);
+    }
+
+    // Helper: Add exact CAD edge segments (guaranteeing zero coplanar seam lines)
+    function addCustomEdges(group, segments, edgeMat) {
+      const flat = [];
+      for (const [a, b] of segments) {
+        flat.push(a[0], a[1], a[2], b[0], b[1], b[2]);
+      }
+      const geo = new THREE.BufferGeometry();
+      geo.setAttribute('position', new THREE.Float32BufferAttribute(flat, 3));
+      const lines = new THREE.LineSegments(geo, edgeMat);
+      lines.renderOrder = 2;
+      group.add(lines);
+    }
+
+    function addCircleEdgeSegments(segments, cx, cy, cz, r, steps = 48) {
+      for (let i = 0; i < steps; i++) {
+        const a1 = (i / steps) * Math.PI * 2;
+        const a2 = ((i + 1) / steps) * Math.PI * 2;
+        segments.push([
+          [cx + Math.cos(a1) * r, cy, cz + Math.sin(a1) * r],
+          [cx + Math.cos(a2) * r, cy, cz + Math.sin(a2) * r],
+        ]);
+      }
+    }
+
+    function addPolylineSegments(segments, pts, closed = false) {
+      for (let i = 0; i < pts.length - 1; i++) {
+        segments.push([pts[i], pts[i + 1]]);
+      }
+      if (closed && pts.length > 2) {
+        segments.push([pts[pts.length - 1], pts[0]]);
+      }
+    }
+
+    // --- 07. 圓孔凹槽階梯座 (Attachment Page 1 Bottom — Seamless CAD Edges) ---
+    function buildSteppedHoleBlock(ctx) {
+      const g = new THREE.Group();
+      const W = 0.83, Z0 = -1.38, Z1 = 1.38, H1 = 0.72, H2 = 1.56;
+      const S_W = 0.40, S_H = 0.34, S_Z = -0.08;
+      const holeR = 0.34, holeZ = 0.62;
+      const xStep = 0.02, zLeft = -0.74, zRight = -0.22;
+
+      const deckShape = new THREE.Shape();
+      deckShape.moveTo(-W, -Z1);
+      deckShape.lineTo(W, -Z1);
+      deckShape.lineTo(W, -Z0);
+      deckShape.lineTo(-W, -Z0);
+      deckShape.closePath();
+      const holePath = new THREE.Path();
+      holePath.absarc(0, -holeZ, holeR, 0, Math.PI * 2, true);
+      deckShape.holes.push(holePath);
+
+      const deckGeo = new THREE.ExtrudeGeometry(deckShape, {
+        depth: H1 - S_H,
+        curveSegments: 48,
+        bevelEnabled: false,
+      });
+      deckGeo.rotateX(-Math.PI / 2);
+      ctx.addPart(g, deckGeo, { pos: [0, S_H, 0], skipEdges: true });
+
+      const baseFootShape = new THREE.Shape();
+      baseFootShape.moveTo(-W, -Z1);
+      baseFootShape.lineTo(-S_W, -Z1);
+      baseFootShape.lineTo(-S_W, -S_Z);
+      baseFootShape.lineTo(S_W, -S_Z);
+      baseFootShape.lineTo(S_W, -Z1);
+      baseFootShape.lineTo(W, -Z1);
+      baseFootShape.lineTo(W, -Z0);
+      baseFootShape.lineTo(-W, -Z0);
+      baseFootShape.closePath();
+
+      const footGeo = new THREE.ExtrudeGeometry(baseFootShape, { depth: S_H, bevelEnabled: false });
+      footGeo.rotateX(-Math.PI / 2);
+      ctx.addPart(g, footGeo, { pos: [0, 0, 0], skipEdges: true });
+
+      const towerShape = new THREE.Shape();
+      towerShape.moveTo(-W, -Z0);
+      towerShape.lineTo(W, -Z0);
+      towerShape.lineTo(W, -zRight);
+      towerShape.lineTo(xStep, -zRight);
+      towerShape.lineTo(xStep, -zLeft);
+      towerShape.lineTo(-W, -zLeft);
+      towerShape.closePath();
+
+      const towerGeo = new THREE.ExtrudeGeometry(towerShape, { depth: H2 - H1, bevelEnabled: false });
+      towerGeo.rotateX(-Math.PI / 2);
+      ctx.addPart(g, towerGeo, { pos: [0, H1, 0], skipEdges: true });
+
+      // True CAD crease edges only (zero coplanar seam lines across flat side/front faces!)
+      const segs = [];
+      // Continuous right L-shaped side wall outline (X = +W)
+      addPolylineSegments(segs, [
+        [W, 0, Z0], [W, 0, Z1], [W, H1, Z1], [W, H1, zRight], [W, H2, zRight], [W, H2, Z0]
+      ], true);
+      // Continuous left L-shaped side wall outline (X = -W)
+      addPolylineSegments(segs, [
+        [-W, 0, Z0], [-W, 0, Z1], [-W, H1, Z1], [-W, H1, zLeft], [-W, H2, zLeft], [-W, H2, Z0]
+      ], true);
+      // Back horizontal top & bottom edges
+      segs.push([[-W, 0, Z0], [W, 0, Z0]], [[-W, H2, Z0], [W, H2, Z0]]);
+      // Front inverted-U cutout & deck front lip
+      addPolylineSegments(segs, [
+        [-W, 0, Z1], [-S_W, 0, Z1], [-S_W, S_H, Z1], [S_W, S_H, Z1], [S_W, 0, Z1], [W, 0, Z1]
+      ], false);
+      segs.push([[-W, H1, Z1], [W, H1, Z1]]);
+      // Under-slot inner tunnel edges
+      segs.push(
+        [[-S_W, 0, Z1], [-S_W, 0, S_Z]],
+        [[S_W, 0, Z1], [S_W, 0, S_Z]],
+        [[-S_W, S_H, Z1], [-S_W, S_H, S_Z]],
+        [[S_W, S_H, Z1], [S_W, S_H, S_Z]],
+        [[-S_W, 0, S_Z], [S_W, 0, S_Z]],
+        [[-S_W, S_H, S_Z], [S_W, S_H, S_Z]],
+        [[-S_W, 0, S_Z], [-S_W, S_H, S_Z]],
+        [[S_W, 0, S_Z], [S_W, S_H, S_Z]]
+      );
+      // Upper tower stepped notch edges (top, deck crease, and inner verticals)
+      addPolylineSegments(segs, [
+        [-W, H2, zLeft], [xStep, H2, zLeft], [xStep, H2, zRight], [W, H2, zRight]
+      ], false);
+      addPolylineSegments(segs, [
+        [-W, H1, zLeft], [xStep, H1, zLeft], [xStep, H1, zRight], [W, H1, zRight]
+      ], false);
+      segs.push(
+        [[xStep, H1, zLeft], [xStep, H2, zLeft]],
+        [[xStep, H1, zRight], [xStep, H2, zRight]]
+      );
+      // Circular through-hole top and bottom rings
+      addCircleEdgeSegments(segs, 0, H1, holeZ, holeR, 48);
+      addCircleEdgeSegments(segs, 0, S_H, holeZ, holeR, 48);
+
+      addCustomEdges(g, segs, ctx.edgeMat);
+      return groundAndCenter(g);
+    }
+
+    // --- 08. 雙槽階梯收納座 (Attachment Page 2 Top — Seamless CAD Edges) ---
+    function buildDualBinOrganizer(ctx) {
+      const g = new THREE.Group();
+      const xL = -1.16, xM = 0.06, xR = 1.16;
+      const zB = -1.04, zM = 0.02, zF = 1.04;
+      const yDeck = 0.22, ySmall = 0.78, yLarge = 1.16;
+      const t1 = 0.15, t2 = 0.14;
+
+      // Watertight solid geometry (edges drawn seamlessly below)
+      ctx.addPart(g, new THREE.BoxGeometry(xR - xL, yDeck, zF - zB), {
+        pos: [(xL + xR) / 2, yDeck / 2, (zB + zF) / 2],
+        skipEdges: true,
+      });
+
+      function addHollowBin(x0, x1, z0, z1, wallT, height) {
+        const s = new THREE.Shape();
+        s.moveTo(x0, -z1);
+        s.lineTo(x1, -z1);
+        s.lineTo(x1, -z0);
+        s.lineTo(x0, -z0);
+        s.closePath();
+
+        const h = new THREE.Path();
+        h.moveTo(x0 + wallT, -(z1 - wallT));
+        h.lineTo(x0 + wallT, -(z0 + wallT));
+        h.lineTo(x1 - wallT, -(z0 + wallT));
+        h.lineTo(x1 - wallT, -(z1 - wallT));
+        h.closePath();
+        s.holes.push(h);
+
+        const geo = new THREE.ExtrudeGeometry(s, { depth: height, bevelEnabled: false });
+        geo.rotateX(-Math.PI / 2);
+        ctx.addPart(g, geo, { pos: [0, yDeck, 0], skipEdges: true });
+      }
+
+      addHollowBin(xL, xM, zB, zF, t1, yLarge - yDeck);
+      addHollowBin(xM, xR, zB, zM, t2, ySmall - yDeck);
+
+      // True CAD crease edges only (zero horizontal seam lines along base!)
+      const segs = [];
+      // Outer base perimeter (y = 0)
+      addPolylineSegments(segs, [
+        [xL, 0, zB], [xR, 0, zB], [xR, 0, zF], [xL, 0, zF]
+      ], true);
+      // Continuous outer vertical corners (no breaks at yDeck!)
+      segs.push(
+        [[xL, 0, zB], [xL, yLarge, zB]],
+        [[xL, 0, zF], [xL, yLarge, zF]],
+        [[xM, yDeck, zF], [xM, yLarge, zF]],
+        [[xM, ySmall, zB], [xM, yLarge, zB]],
+        [[xR, 0, zB], [xR, ySmall, zB]],
+        [[xR, yDeck, zM], [xR, ySmall, zM]],
+        [[xR, 0, zF], [xR, yDeck, zF]]
+      );
+      // Front-right low open deck perimeter & wall creases
+      addPolylineSegments(segs, [
+        [xM, yDeck, zF], [xR, yDeck, zF], [xR, yDeck, zM], [xM, yDeck, zM], [xM, yDeck, zF]
+      ], false);
+      segs.push([[xM, yDeck, zM], [xM, ySmall, zM]]);
+
+      // Large bin outer top rim
+      addPolylineSegments(segs, [
+        [xL, yLarge, zB], [xM, yLarge, zB], [xM, yLarge, zF], [xL, yLarge, zF]
+      ], true);
+      // Large bin inner hollow cavity edges
+      const lx0 = xL + t1, lx1 = xM - t1, lz0 = zB + t1, lz1 = zF - t1;
+      addPolylineSegments(segs, [
+        [lx0, yLarge, lz0], [lx1, yLarge, lz0], [lx1, yLarge, lz1], [lx0, yLarge, lz1]
+      ], true);
+      addPolylineSegments(segs, [
+        [lx0, yDeck, lz0], [lx1, yDeck, lz0], [lx1, yDeck, lz1], [lx0, yDeck, lz1]
+      ], true);
+      segs.push(
+        [[lx0, yDeck, lz0], [lx0, yLarge, lz0]],
+        [[lx1, yDeck, lz0], [lx1, yLarge, lz0]],
+        [[lx1, yDeck, lz1], [lx1, yLarge, lz1]],
+        [[lx0, yDeck, lz1], [lx0, yLarge, lz1]]
+      );
+
+      // Small bin outer top rim
+      addPolylineSegments(segs, [
+        [xM, ySmall, zB], [xR, ySmall, zB], [xR, ySmall, zM], [xM, ySmall, zM]
+      ], true);
+      // Small bin inner hollow cavity edges
+      const sx0 = xM + t2, sx1 = xR - t2, sz0 = zB + t2, sz1 = zM - t2;
+      addPolylineSegments(segs, [
+        [sx0, ySmall, sz0], [sx1, ySmall, sz0], [sx1, ySmall, sz1], [sx0, ySmall, sz1]
+      ], true);
+      addPolylineSegments(segs, [
+        [sx0, yDeck, sz0], [sx1, yDeck, sz0], [sx1, yDeck, sz1], [sx0, yDeck, sz1]
+      ], true);
+      segs.push(
+        [[sx0, yDeck, sz0], [sx0, ySmall, sz0]],
+        [[sx1, yDeck, sz0], [sx1, ySmall, sz0]],
+        [[sx1, yDeck, sz1], [sx1, ySmall, sz1]],
+        [[sx0, yDeck, sz1], [sx0, ySmall, sz1]]
+      );
+
+      addCustomEdges(g, segs, ctx.edgeMat);
+      return groundAndCenter(g);
+    }
+
+    // --- 09. 六角雙鈕錐台柱 (Attachment Page 2 Bottom: Hex Frustum + Hex Prism + Twin Pegs & Slot) ---
+    function buildHexFaceColumn(ctx) {
+      const g = new THREE.Group();
+
+      // 1) Lower 6-sided tapered hexagonal frustum (y = 0..1.46)
+      const frustumH = 1.46;
+      const rTop = 0.68, rBot = 1.02;
+      const frustumGeo = new THREE.CylinderGeometry(rTop, rBot, frustumH, 6).toNonIndexed();
+      frustumGeo.computeVertexNormals();
+      ctx.addPart(g, frustumGeo, { pos: [0, frustumH / 2, 0], edgeThreshold: 20 });
+
+      // 2) Upper vertical 6-sided hexagonal prism (y = 1.46..2.34)
+      const upperH = 0.88;
+      const upperGeo = new THREE.CylinderGeometry(rTop, rTop, upperH, 6).toNonIndexed();
+      upperGeo.computeVertexNormals();
+      ctx.addPart(g, upperGeo, { pos: [0, frustumH + upperH / 2, 0], edgeThreshold: 20 });
+
+      // 3) Details on the front-left vertical facet of the upper hexagonal prism:
+      // For Three.js CylinderGeometry(r, r, h, 6), facet 0 has outward normal at angle +30° (sin30=0.5, cos30=0.866)
+      // Apothem (center-to-face distance) = rTop * cos(30°) = 0.68 * 0.866025 = 0.5889
+      const apothem = rTop * Math.cos(Math.PI / 6);
+      const faceGroup = new THREE.Group();
+      faceGroup.position.set(0, frustumH + upperH * 0.52, 0);
+      faceGroup.rotation.y = Math.PI / 6; // +Z of faceGroup now points straight out of the front-left facet!
+
+      // Twin protruding cylindrical buttons ("eyes")
+      const pegGeo = new THREE.CylinderGeometry(0.10, 0.10, 0.15, 28);
+      pegGeo.rotateX(Math.PI / 2);
+      ctx.addPart(faceGroup, pegGeo, { pos: [-0.17, 0.13, apothem + 0.055], edgeThreshold: 30 });
+      ctx.addPart(faceGroup, pegGeo.clone(), { pos: [0.17, 0.13, apothem + 0.055], edgeThreshold: 30 });
+
+      // Horizontal rectangular recessed slot ("mouth") with crisp inner frame
+      const slotW = 0.34, slotH = 0.068;
+      ctx.addPart(faceGroup, new THREE.BoxGeometry(slotW, slotH, 0.03), {
+        mat: ctx.darkMat,
+        pos: [0, -0.15, apothem - 0.008],
+        edgeThreshold: 20,
+      });
+      // Thin crisp inset lip around the slot so thin edges define the slot cleanly
+      const slotFrameShape = new THREE.Shape();
+      const fw = slotW / 2 + 0.015, fh = slotH / 2 + 0.015;
+      slotFrameShape.moveTo(-fw, -fh);
+      slotFrameShape.lineTo(fw, -fh);
+      slotFrameShape.lineTo(fw, fh);
+      slotFrameShape.lineTo(-fw, fh);
+      slotFrameShape.closePath();
+      const slotHole = new THREE.Path();
+      slotHole.moveTo(-slotW / 2, -slotH / 2);
+      slotHole.lineTo(-slotW / 2, slotH / 2);
+      slotHole.lineTo(slotW / 2, slotH / 2);
+      slotHole.lineTo(slotW / 2, -slotH / 2);
+      slotHole.closePath();
+      slotFrameShape.holes.push(slotHole);
+      const slotFrameGeo = new THREE.ExtrudeGeometry(slotFrameShape, { depth: 0.014, bevelEnabled: false });
+      ctx.addPart(faceGroup, slotFrameGeo, { pos: [0, -0.15, apothem - 0.002], edgeThreshold: 20 });
+
+      g.add(faceGroup);
+
+      // Rotate slightly (-15°) so default isometric view shows the exact 3 visible facets of Page 2 Bottom
+      g.rotation.y = -Math.PI / 12;
+      return groundAndCenter(g);
+    }
+
+    // --- 10. 圓形巴士站牌 (Attachment Page 3 Top — Seamless Single-Piece Hollow Sign) ---
+    function buildCircularDisplayStand(ctx) {
+      const g = new THREE.Group();
+
+      // 1) Stepped circular pedestal base
+      ctx.addPart(g, new THREE.CylinderGeometry(0.62, 0.62, 0.08, 56), {
+        pos: [0, 0.04, 0],
+        edgeThreshold: 30,
+      });
+      ctx.addPart(g, new THREE.CylinderGeometry(0.55, 0.55, 0.34, 56), {
+        pos: [0, 0.08 + 0.17, 0],
+        edgeThreshold: 30,
+      });
+
+      // 2) Vertical cylindrical support post (joins bottom of circular disc cleanly, never pokes into hollow opening)
+      ctx.addPart(g, new THREE.CylinderGeometry(0.145, 0.145, 0.72, 36), {
+        pos: [0, 0.42 + 0.36, 0],
+        edgeThreshold: 30,
+      });
+
+      // 3) Single continuous circular disc head with clean rectangular through-hole (ZERO rim seam, nothing protruding inside!)
+      const headGroup = new THREE.Group();
+      headGroup.position.set(0, 2.02, 0);
+      headGroup.rotation.y = Math.PI * 0.08;
+
+      const discR = 0.96;
+      const headDepth = 0.36;
+      const winW = 1.14, winH = 0.76;
+
+      const signShape = new THREE.Shape();
+      signShape.absarc(0, 0, discR, 0, Math.PI * 2, false);
+      const throughHole = new THREE.Path();
+      throughHole.moveTo(-winW / 2, -winH / 2);
+      throughHole.lineTo(-winW / 2, winH / 2);
+      throughHole.lineTo(winW / 2, winH / 2);
+      throughHole.lineTo(winW / 2, -winH / 2);
+      throughHole.closePath();
+      signShape.holes.push(throughHole);
+
+      const signGeo = new THREE.ExtrudeGeometry(signShape, {
+        depth: headDepth,
+        curveSegments: 72,
+        bevelEnabled: false,
+      });
+      signGeo.translate(0, 0, -headDepth / 2);
+      ctx.addPart(headGroup, signGeo, { edgeThreshold: 30 });
+
+      g.add(headGroup);
+      return groundAndCenter(g);
+    }
+
+    // --- 11. 雙柄倒角儀器箱 (Attachment Page 3 Bottom: Chamfered Cabinet with Twin U-Handles) ---
+    function buildTwinHandleCabinet(ctx) {
+      const g = new THREE.Group();
+
+      // 1) Main tall cabinet body with crisp flat 45° chamfered corners & top/bottom bevels
+      const w = 1.10, d = 1.06, h = 2.02, c = 0.14;
+      const bodyShape = new THREE.Shape();
+      const hw = w / 2, hd = d / 2;
+      bodyShape.moveTo(-hw + c, -hd);
+      bodyShape.lineTo(hw - c, -hd);
+      bodyShape.lineTo(hw, -hd + c);
+      bodyShape.lineTo(hw, hd - c);
+      bodyShape.lineTo(hw - c, hd);
+      bodyShape.lineTo(-hw + c, hd);
+      bodyShape.lineTo(-hw, hd - c);
+      bodyShape.lineTo(-hw, -hd + c);
+      bodyShape.closePath();
+
+      const bodyGeo = new THREE.ExtrudeGeometry(bodyShape, {
+        depth: h,
+        bevelEnabled: true,
+        bevelThickness: 0.075,
+        bevelSize: 0.075,
+        bevelSegments: 1, // Crisp flat 45-degree industrial chamfer!
+      });
+      bodyGeo.rotateX(-Math.PI / 2);
+      ctx.addPart(g, bodyGeo, { pos: [0, 0.075, 0], edgeThreshold: 18 });
+
+      // 2) Twin parallel cylindrical U-shaped pull handles protruding from the front-left face (+Z)
+      const faceZ = hd + 0.075;
+      const midY = 0.075 + h / 2;
+
+      function addUHandle(xPos) {
+        const tubeR = 0.082;
+        const reach = 0.42;      // how far handle extends from cabinet wall
+        const bendR = 0.15;
+        const halfSpan = 0.56;   // half vertical distance between upper & lower mount axes
+
+        const path = new THREE.CurvePath();
+        // Top horizontal arm: from wall (z = faceZ - 0.03) out to (z = faceZ + reach - bendR)
+        path.add(new THREE.LineCurve3(
+          new THREE.Vector3(xPos, midY + halfSpan, faceZ - 0.03),
+          new THREE.Vector3(xPos, midY + halfSpan, faceZ + reach - bendR)
+        ));
+        // Top 90-degree smooth elbow bend
+        const topArcPts = [];
+        for (let i = 0; i <= 14; i++) {
+          const a = (i / 14) * (Math.PI / 2);
+          topArcPts.push(new THREE.Vector3(
+            xPos,
+            midY + halfSpan - bendR + Math.cos(a) * bendR,
+            faceZ + reach - bendR + Math.sin(a) * bendR
+          ));
+        }
+        path.add(new THREE.CatmullRomCurve3(topArcPts));
+        // Vertical straight grip bar
+        path.add(new THREE.LineCurve3(
+          new THREE.Vector3(xPos, midY + halfSpan - bendR, faceZ + reach),
+          new THREE.Vector3(xPos, midY - halfSpan + bendR, faceZ + reach)
+        ));
+        // Bottom 90-degree smooth elbow bend
+        const botArcPts = [];
+        for (let i = 0; i <= 14; i++) {
+          const a = (i / 14) * (Math.PI / 2);
+          botArcPts.push(new THREE.Vector3(
+            xPos,
+            midY - halfSpan + bendR - Math.sin(a) * bendR,
+            faceZ + reach - bendR + Math.cos(a) * bendR
+          ));
+        }
+        path.add(new THREE.CatmullRomCurve3(botArcPts));
+        // Bottom horizontal arm returning into wall
+        path.add(new THREE.LineCurve3(
+          new THREE.Vector3(xPos, midY - halfSpan, faceZ + reach - bendR),
+          new THREE.Vector3(xPos, midY - halfSpan, faceZ - 0.03)
+        ));
+
+        const tubeGeo = new THREE.TubeGeometry(path, 56, tubeR, 24, false);
+        ctx.addPart(g, tubeGeo, { skipEdges: true });
+
+        // Subtle circular seam rings where handle meets cabinet wall
+        const rimGeo = new THREE.EdgesGeometry(new THREE.CylinderGeometry(tubeR, tubeR, 0.008, 24), 30);
+        rimGeo.rotateX(Math.PI / 2);
+        const r1 = new THREE.LineSegments(rimGeo, ctx.edgeMat);
+        r1.position.set(xPos, midY + halfSpan, faceZ + 0.002);
+        const r2 = new THREE.LineSegments(rimGeo.clone(), ctx.edgeMat);
+        r2.position.set(xPos, midY - halfSpan, faceZ + 0.002);
+        g.add(r1, r2);
+      }
+
+      addUHandle(-0.24);
+      addUHandle(0.24);
+
+      return groundAndCenter(g);
+    }
+
+    // =========================================================================
+    // 8. MODEL CATALOG & AUTOMATIC 3D THUMBNAIL RENDERER
+    // =========================================================================
+    const MODEL_CATALOG = [
+      // 基本幾何體 (5)
+      { id: 'cube',      idx: '01', group: 'basic', name: '正方體',         build: buildCube },
+      { id: 'hex_prism', idx: '02', group: 'basic', name: '六角柱體',       build: buildHexPrism },
+      { id: 'cylinder',  idx: '03', group: 'basic', name: '圓柱體',         build: buildCylinder },
+      { id: 'cone',      idx: '04', group: 'basic', name: '圓錐體',         build: buildCone },
+      { id: 'sphere',    idx: '05', group: 'basic', name: '球體',           build: buildSphere },
+      // 附件立體 (6)
+      { id: 'lid_box',   idx: '06', group: 'adv',   name: '掀蓋三格收納盒', build: buildOpenLidThreeBox },
+      { id: 'step_hole', idx: '07', group: 'adv',   name: '圓孔凹槽階梯座', build: buildSteppedHoleBlock },
+      { id: 'dual_bin',  idx: '08', group: 'adv',   name: '雙槽階梯收納座', build: buildDualBinOrganizer },
+      { id: 'hex_face',  idx: '09', group: 'adv',   name: '六角雙鈕錐台柱', build: buildHexFaceColumn },
+      { id: 'circ_disp', idx: '10', group: 'adv',   name: '圓形巴士站牌',   build: buildCircularDisplayStand },
+      { id: 'twin_hdl',  idx: '11', group: 'adv',   name: '雙柄倒角儀器箱', build: buildTwinHandleCabinet },
+    ];
+
+    function disposeGroup(group) {
+      if (!group) return;
+      group.traverse((obj) => {
+        if (obj.geometry) obj.geometry.dispose();
+      });
+    }
+
+    // Render crisp miniature 3D previews for all 11 models into dataURLs once on startup
+    function generateThumbnails() {
+      const thumbW = 192, thumbH = 144;
+      const thumbRenderer = new THREE.WebGLRenderer({
+        antialias: true,
+        alpha: true,
+        preserveDrawingBuffer: true,
+      });
+      thumbRenderer.setSize(thumbW, thumbH, false);
+      thumbRenderer.setPixelRatio(1);
+      thumbRenderer.toneMapping = THREE.ACESFilmicToneMapping;
+      thumbRenderer.toneMappingExposure = 1.05;
+
+      const thumbScene = new THREE.Scene();
+      const tHemi = new THREE.HemisphereLight(0xFFFFFF, 0xB8B4AA, 0.55);
+      const tKey = new THREE.DirectionalLight(0xFFFDF8, 2.2);
+      tKey.position.set(-5, 8, 5);
+      const tFill = new THREE.DirectionalLight(0xEAE6DD, 0.45);
+      tFill.position.set(6, 3, 2);
+      thumbScene.add(tHemi, tKey, tFill);
+
+      const tMat = new THREE.MeshPhysicalMaterial({
+        color: 0xE5E2DA,
+        roughness: 0.88,
+        metalness: 0.0,
+        polygonOffset: true,
+        polygonOffsetFactor: 1,
+        polygonOffsetUnits: 1,
+      });
+      const tEdge = new THREE.LineBasicMaterial({
+        color: 0x24221F,
+        transparent: true,
+        opacity: 0.28,
+      });
+      const tDark = new THREE.MeshPhysicalMaterial({
+        color: 0x3E3C38,
+        roughness: 0.92,
+      });
+      const tCtx = {
+        addPart: createPartAdder(tMat, tEdge, tDark, false),
+        edgeMat: tEdge,
+        darkMat: tDark,
+      };
+
+      const aspect = thumbW / thumbH;
+      const tCam = new THREE.OrthographicCamera(-2, 2, 2, -2, 0.1, 40);
+      const camDir = new THREE.Vector3(1, 0.82, 1).normalize();
+
+      const urls = {};
+      for (const entry of MODEL_CATALOG) {
+        const grp = entry.build(tCtx);
+        thumbScene.add(grp);
+
+        const box = new THREE.Box3().setFromObject(grp);
+        const center = new THREE.Vector3();
+        const size = new THREE.Vector3();
+        box.getCenter(center);
+        box.getSize(size);
+        const radius = size.length() * 0.5;
+
+        const halfH = radius * 0.96;
+        tCam.left = -halfH * aspect;
+        tCam.right = halfH * aspect;
+        tCam.top = halfH;
+        tCam.bottom = -halfH;
+        tCam.position.copy(center).addScaledVector(camDir, 10);
+        tCam.lookAt(center);
+        tCam.updateProjectionMatrix();
+
+        thumbRenderer.clear();
+        thumbRenderer.render(thumbScene, tCam);
+        urls[entry.id] = thumbRenderer.domElement.toDataURL('image/png');
+
+        thumbScene.remove(grp);
+        disposeGroup(grp);
+      }
+
+      tMat.dispose();
+      tEdge.dispose();
+      tDark.dispose();
+      thumbRenderer.dispose();
+      try { thumbRenderer.forceContextLoss(); } catch (_) {}
+      return urls;
+    }
+
+    const mainBuildCtx = {
+      addPart: createPartAdder(solidMaterial, thinEdgeMaterial, slotDarkMaterial, true),
+      edgeMat: thinEdgeMaterial,
+      darkMat: slotDarkMaterial,
+    };
+
+    let currentModelGroup = null;
+
+    function selectModel(id) {
+      const entry = MODEL_CATALOG.find((m) => m.id === id);
+      if (!entry) return;
+      state.modelId = id;
+
+      if (currentModelGroup) {
+        scene.remove(currentModelGroup);
+        disposeGroup(currentModelGroup);
+      }
+
+      currentModelGroup = entry.build(mainBuildCtx);
+      scene.add(currentModelGroup);
+      syncLighting();
+
+      document.getElementById('hud-idx').textContent = entry.idx;
+      document.getElementById('hud-name').textContent = entry.name;
+
+      document.querySelectorAll('.thumb-card').forEach((btn) => {
+        btn.classList.toggle('active', btn.dataset.modelId === id);
+      });
+    }
+
+    function renderThumbnailGallery(thumbUrls) {
+      const root = document.getElementById('thumb-gallery-root');
+      const groups = [
+        { key: 'basic', title: '基本幾何體', count: '05' },
+        { key: 'adv',   title: '進階複合立體', count: '06' },
+      ];
+
+      root.innerHTML = groups.map((grp) => {
+        const items = MODEL_CATALOG.filter((m) => m.group === grp.key);
+        const tiles = items.map((m) => `
+          <button type="button" class="thumb-card ${m.id === state.modelId ? 'active' : ''}" data-model-id="${m.id}" title="${m.idx} ${m.name}">
+            <div class="thumb-img-wrap">
+              <img src="${thumbUrls[m.id]}" alt="${m.name}" />
+              <span class="thumb-idx-chip idx-num">${m.idx}</span>
+              <span class="thumb-active-led"></span>
+            </div>
+            <div class="thumb-footer">
+              <span class="thumb-name">${m.name}</span>
+            </div>
+          </button>
+        `).join('');
+
+        return `
+          <section class="thumb-group">
+            <div class="thumb-group-head">
+              <span>${grp.title}</span>
+              <span class="idx-num">${grp.count}</span>
+            </div>
+            <div class="thumb-grid">${tiles}</div>
+          </section>
+        `;
+      }).join('');
+
+      root.querySelectorAll('.thumb-card').forEach((btn) => {
+        btn.addEventListener('click', () => selectModel(btn.dataset.modelId));
+      });
+    }
+
+    // =========================================================================
+    // 9. RIGHT PANEL & HEADER CONTROLS WIRING
+    // =========================================================================
+    const sliderX = document.getElementById('slider-x');
+    const sliderY = document.getElementById('slider-y');
+    const sliderZ = document.getElementById('slider-z');
+
+    function syncXYZUI() {
+      sliderX.value = String(state.lightX);
+      sliderY.value = String(state.lightY);
+      sliderZ.value = String(state.lightZ);
+
+      document.querySelectorAll('#xyz-presets .preset-btn').forEach((btn) => {
+        const match =
+          Math.abs(Number(btn.dataset.x) - state.lightX) < 0.05 &&
+          Math.abs(Number(btn.dataset.y) - state.lightY) < 0.05 &&
+          Math.abs(Number(btn.dataset.z) - state.lightZ) < 0.05;
+        btn.classList.toggle('active', match);
+      });
+    }
+
+    sliderX.addEventListener('input', () => {
+      state.lightX = Number(sliderX.value);
+      syncXYZUI();
+      syncLighting();
+    });
+    sliderY.addEventListener('input', () => {
+      state.lightY = Number(sliderY.value);
+      syncXYZUI();
+      syncLighting();
+    });
+    sliderZ.addEventListener('input', () => {
+      state.lightZ = Number(sliderZ.value);
+      syncXYZUI();
+      syncLighting();
+    });
+
+    document.getElementById('btn-reset-xyz').addEventListener('click', () => {
+      state.lightX = -5.0;
+      state.lightY = 7.0;
+      state.lightZ = 4.0;
+      syncXYZUI();
+      syncLighting();
+    });
+
+    document.querySelectorAll('#xyz-presets .preset-btn').forEach((btn) => {
+      btn.addEventListener('click', () => {
+        state.lightX = Number(btn.dataset.x);
+        state.lightY = Number(btn.dataset.y);
+        state.lightZ = Number(btn.dataset.z);
+        syncXYZUI();
+        syncLighting();
+      });
+    });
+
+    // Light type (Parallel vs Spot)
+    document.querySelectorAll('[data-light]').forEach((btn) => {
+      btn.addEventListener('click', () => {
+        state.lightType = btn.dataset.light;
+        document.querySelectorAll('[data-light]').forEach((b) => b.classList.toggle('active', b === btn));
+        document.getElementById('spot-sub-panel').classList.toggle('hidden', state.lightType !== 'spot');
+        syncLighting();
+      });
+    });
+
+    // Spotlight spread (Narrow 聚光 vs Wide 散光)
+    document.querySelectorAll('[data-spread]').forEach((btn) => {
+      btn.addEventListener('click', () => {
+        state.spotSpread = btn.dataset.spread;
+        document.querySelectorAll('[data-spread]').forEach((b) => b.classList.toggle('active', b === btn));
+        syncLighting();
+      });
+    });
+
+    // Spotlight intensity slider
+    const sliderSpotInt = document.getElementById('slider-spot-intensity');
+    const valSpotInt = document.getElementById('val-spot-intensity');
+    sliderSpotInt.addEventListener('input', () => {
+      state.spotIntensityPct = Number(sliderSpotInt.value);
+      valSpotInt.textContent = `${state.spotIntensityPct}%`;
+      syncLighting();
+    });
+
+    // Color tone (Warm / Cool / Neutral)
+    document.querySelectorAll('[data-color]').forEach((btn) => {
+      btn.addEventListener('click', () => {
+        state.colorTone = btn.dataset.color;
+        document.querySelectorAll('[data-color]').forEach((b) => b.classList.toggle('active', b === btn));
+        syncMaterialProps();
+      });
+    });
+
+    // Shadow toggle
+    document.querySelectorAll('[data-shadow]').forEach((btn) => {
+      btn.addEventListener('click', () => {
+        state.shadows = btn.dataset.shadow === 'on';
+        document.querySelectorAll('[data-shadow]').forEach((b) => b.classList.toggle('active', b === btn));
+        syncLighting();
+      });
+    });
+
+    // Continuous Reflectivity Slider (0% - 100%)
+    const sliderRefl = document.getElementById('slider-reflectivity');
+    sliderRefl.addEventListener('input', () => {
+      state.reflectivityPct = Number(sliderRefl.value);
+      syncMaterialProps();
+    });
+
+    // Header: Camera Mode, Light Gizmo toggle, Reset Camera
+    const btnCamIso = document.getElementById('cam-iso');
+    const btnCamPersp = document.getElementById('cam-persp');
+    btnCamIso.addEventListener('click', () => {
+      btnCamIso.classList.add('active');
+      btnCamPersp.classList.remove('active');
+      switchCamera('iso');
+    });
+    btnCamPersp.addEventListener('click', () => {
+      btnCamPersp.classList.add('active');
+      btnCamIso.classList.remove('active');
+      switchCamera('persp');
+    });
+
+    const btnGizmo = document.getElementById('btn-toggle-gizmo');
+    const ledGizmo = document.getElementById('led-gizmo');
+    btnGizmo.addEventListener('click', () => {
+      state.showGizmo = !state.showGizmo;
+      btnGizmo.classList.toggle('active', state.showGizmo);
+      ledGizmo.classList.toggle('on', state.showGizmo);
+      syncLighting();
+    });
+
+    document.getElementById('btn-reset-cam').addEventListener('click', () => {
+      resetCameraPositions();
+    });
+
+    // =========================================================================
+    // 10. A4 WORKSHEET PDF GENERATOR (All 11 Solids in Exact Order 01 -> 11)
+    // =========================================================================
+    function renderLineArtSpritesForPDF() {
+      const W = 680, H = 540;
+      const pdfRenderer = new THREE.WebGLRenderer({
+        antialias: true,
+        alpha: true,
+        preserveDrawingBuffer: true,
+      });
+      pdfRenderer.setSize(W, H, false);
+      pdfRenderer.setPixelRatio(1);
+
+      const pdfScene = new THREE.Scene();
+
+      // Pure white unlit surface so back edges stay occluded and interiors stay clean white for student shading
+      const whiteMat = new THREE.MeshBasicMaterial({
+        color: 0xFFFFFF,
+        polygonOffset: true,
+        polygonOffsetFactor: 1.2,
+        polygonOffsetUnits: 1.2,
+      });
+      const inkEdgeMat = new THREE.LineBasicMaterial({
+        color: 0x1F1E1C,
+      });
+      const darkSlotMat = new THREE.MeshBasicMaterial({
+        color: 0xE6E4DE,
+        polygonOffset: true,
+        polygonOffsetFactor: 1.2,
+        polygonOffsetUnits: 1.2,
+      });
+
+      // Smooth BackSide outline shader for overlapping curved tubes/cylinders (e.g., U-handles, pegs, pole)
+      const curveOutlineMat = new THREE.ShaderMaterial({
+        side: THREE.BackSide,
+        uniforms: {
+          uWidth: { value: 0.015 },
+          uColor: { value: new THREE.Color(0x1F1E1C) },
+        },
+        vertexShader: `
+          uniform float uWidth;
+          void main() {
+            vec3 displaced = position + normalize(normal) * uWidth;
+            gl_Position = projectionMatrix * modelViewMatrix * vec4(displaced, 1.0);
+          }
+        `,
+        fragmentShader: `
+          uniform vec3 uColor;
+          void main() {
+            gl_FragColor = vec4(uColor, 1.0);
+          }
+        `,
+      });
+
+      const baseAddPart = createPartAdder(whiteMat, inkEdgeMat, darkSlotMat, false);
+      const pdfCtx = {
+        addPart(group, geo, opts = {}) {
+          const mesh = baseAddPart(group, geo, opts);
+          // Add smooth silhouette hull on curved geometries (TubeGeometry, SphereGeometry, CylinderGeometry with >=24 segs, ConeGeometry)
+          const gType = geo.type || '';
+          const isCurved =
+            gType === 'TubeGeometry' ||
+            gType === 'SphereGeometry' ||
+            gType === 'ConeGeometry' ||
+            (gType === 'CylinderGeometry' && geo.parameters && geo.parameters.radialSegments >= 20);
+          if (isCurved) {
+            const hull = new THREE.Mesh(geo, curveOutlineMat);
+            hull.renderOrder = 1;
+            mesh.add(hull);
+          }
+          return mesh;
+        },
+        edgeMat: inkEdgeMat,
+        darkMat: darkSlotMat,
+      };
+
+      const aspect = W / H;
+      const pdfCam = new THREE.OrthographicCamera(-2, 2, 2, -2, 0.1, 40);
+      const camDir = new THREE.Vector3(1, 0.80, 1).normalize();
+
+      // Reusable 2D canvases for crisp outer contour stamping around silhouettes
+      const tintCanvas = document.createElement('canvas');
+      tintCanvas.width = W;
+      tintCanvas.height = H;
+      const tintCtx = tintCanvas.getContext('2d');
+
+      const sprites = {};
+      for (const entry of MODEL_CATALOG) {
+        const grp = entry.build(pdfCtx);
+        pdfScene.add(grp);
+
+        const box = new THREE.Box3().setFromObject(grp);
+        const center = new THREE.Vector3();
+        const size = new THREE.Vector3();
+        box.getCenter(center);
+        box.getSize(size);
+        const halfH = size.length() * 0.50;
+
+        pdfCam.left = -halfH * aspect;
+        pdfCam.right = halfH * aspect;
+        pdfCam.top = halfH;
+        pdfCam.bottom = -halfH;
+        pdfCam.position.copy(center).addScaledVector(camDir, 10);
+        pdfCam.lookAt(center);
+        pdfCam.updateProjectionMatrix();
+
+        pdfRenderer.clear();
+        pdfRenderer.render(pdfScene, pdfCam);
+
+        // Build tinted ink silhouette for crisp uniform outer contour
+        tintCtx.clearRect(0, 0, W, H);
+        tintCtx.globalCompositeOperation = 'source-over';
+        tintCtx.drawImage(pdfRenderer.domElement, 0, 0);
+        tintCtx.globalCompositeOperation = 'source-in';
+        tintCtx.fillStyle = '#1F1E1C';
+        tintCtx.fillRect(0, 0, W, H);
+
+        // Final crisp line-art sprite on transparent canvas
+        const outCanvas = document.createElement('canvas');
+        outCanvas.width = W;
+        outCanvas.height = H;
+        const octx = outCanvas.getContext('2d');
+
+        // 12-direction 2.2px silhouette outline pass (clean outer contour for sphere/cylinder/cone/edges)
+        const strokeR = 2.1;
+        for (let k = 0; k < 12; k++) {
+          const ang = (k / 12) * Math.PI * 2;
+          octx.drawImage(tintCanvas, Math.cos(ang) * strokeR, Math.sin(ang) * strokeR);
+        }
+        // Composite crisp pure-white body + fine dark crease lines on top
+        octx.drawImage(pdfRenderer.domElement, 0, 0);
+
+        sprites[entry.id] = outCanvas;
+
+        pdfScene.remove(grp);
+        disposeGroup(grp);
+      }
+
+      whiteMat.dispose();
+      inkEdgeMat.dispose();
+      darkSlotMat.dispose();
+      curveOutlineMat.dispose();
+      pdfRenderer.dispose();
+      try { pdfRenderer.forceContextLoss(); } catch (_) {}
+      return sprites;
+    }
+
+    function buildA4PageCanvases(sprites) {
+      // A4 Portrait @ 200 DPI (210mm x 297mm)
+      const PW = 1654, PH = 2339;
+      const FONT = '"Microsoft JhengHei", "PingFang TC", "Noto Sans TC", "Inter", sans-serif';
+      const MONO = 'ui-monospace, SFMono-Regular, Menlo, Consolas, monospace';
+
+      const pagesDef = [
+        {
+          pageNum: 1,
+          totalPages: 2,
+          sectionTitle: '基本幾何體（01 – 05）',
+          items: MODEL_CATALOG.slice(0, 5),
+          showStudentMeta: true,
+          showTonePracticeBox: true,
+        },
+        {
+          pageNum: 2,
+          totalPages: 2,
+          sectionTitle: '進階複合立體（06 – 11）',
+          items: MODEL_CATALOG.slice(5, 11),
+          showStudentMeta: false,
+          showTonePracticeBox: false,
+        },
+      ];
+
+      return pagesDef.map((page) => {
+        const c = document.createElement('canvas');
+        c.width = PW;
+        c.height = PH;
+        const ctx = c.getContext('2d');
+
+        // Pure crisp white printable A4 background
+        ctx.fillStyle = '#FFFFFF';
+        ctx.fillRect(0, 0, PW, PH);
+
+        const marginX = 96;
+        let curY = 92;
+
+        // Top Braun-inspired clean technical header
+        // Subtle perforated grille motif on top-left
+        ctx.fillStyle = '#A8A49B';
+        for (let r = 0; r < 3; r++) {
+          for (let col = 0; col < 8; col++) {
+            ctx.beginPath();
+            ctx.arc(marginX + col * 11, curY + 8 + r * 11, 2.2, 0, Math.PI * 2);
+            ctx.fill();
+          }
+        }
+
+        ctx.fillStyle = '#1F1E1C';
+        ctx.font = `600 44px ${FONT}`;
+        ctx.textAlign = 'left';
+        ctx.textBaseline = 'top';
+        ctx.fillText('明暗法 — 立體練習紙', marginX + 104, curY - 4);
+
+        ctx.fillStyle = '#66645E';
+        ctx.font = `500 24px ${MONO}`;
+        ctx.textAlign = 'right';
+        ctx.fillText(`第 ${page.pageNum} / ${page.totalPages} 頁`, PW - marginX, curY + 12);
+
+        curY += 64;
+        ctx.strokeStyle = '#CFCBC1';
+        ctx.lineWidth = 2;
+        ctx.beginPath();
+        ctx.moveTo(marginX, curY);
+        ctx.lineTo(PW - marginX, curY);
+        ctx.stroke();
+
+        // Student info line on Page 1
+        if (page.showStudentMeta) {
+          curY += 26;
+          ctx.fillStyle = '#4A4844';
+          ctx.font = `500 24px ${FONT}`;
+          ctx.textAlign = 'left';
+          ctx.fillText('姓名：______________________        班別：____________        日期：________________', marginX, curY);
+          curY += 50;
+        } else {
+          curY += 26;
+        }
+
+        // Section subtitle
+        ctx.fillStyle = '#1F1E1C';
+        ctx.font = `600 28px ${FONT}`;
+        ctx.textAlign = 'left';
+        ctx.fillText(page.sectionTitle, marginX, curY);
+        curY += 50;
+
+        // 2 columns x 3 rows grid
+        const cols = 2, rows = 3;
+        const gapX = 36, gapY = 34;
+        const bottomMargin = 92;
+        const availW = PW - marginX * 2;
+        const availH = PH - curY - bottomMargin;
+        const cellW = (availW - gapX * (cols - 1)) / cols;
+        const cellH = (availH - gapY * (rows - 1)) / rows;
+
+        const drawCardFrame = (x, y, w, h) => {
+          ctx.strokeStyle = '#CFCBC1';
+          ctx.lineWidth = 2;
+          ctx.beginPath();
+          ctx.roundRect(x, y, w, h, 10);
+          ctx.stroke();
+        };
+
+        page.items.forEach((entry, i) => {
+          const col = i % cols;
+          const row = Math.floor(i / cols);
+          const x = marginX + col * (cellW + gapX);
+          const y = curY + row * (cellH + gapY);
+
+          drawCardFrame(x, y, cellW, cellH);
+
+          // Card header bar with exact index number (01..11) + Chinese name
+          const headH = 58;
+          ctx.fillStyle = '#F6F5F0';
+          ctx.beginPath();
+          ctx.roundRect(x + 1, y + 1, cellW - 2, headH, [9, 9, 0, 0]);
+          ctx.fill();
+
+          ctx.strokeStyle = '#E2DFD6';
+          ctx.lineWidth = 1.5;
+          ctx.beginPath();
+          ctx.moveTo(x, y + headH);
+          ctx.lineTo(x + cellW, y + headH);
+          ctx.stroke();
+
+          // Index pill
+          ctx.fillStyle = '#1F1E1C';
+          ctx.beginPath();
+          ctx.roundRect(x + 18, y + 13, 52, 32, 6);
+          ctx.fill();
+
+          ctx.fillStyle = '#FFFFFF';
+          ctx.font = `600 22px ${MONO}`;
+          ctx.textAlign = 'center';
+          ctx.textBaseline = 'middle';
+          ctx.fillText(entry.idx, x + 44, y + 30);
+
+          ctx.fillStyle = '#1F1E1C';
+          ctx.font = `600 25px ${FONT}`;
+          ctx.textAlign = 'left';
+          ctx.textBaseline = 'middle';
+          ctx.fillText(entry.name, x + 84, y + 30);
+
+          // Crisp line-art 3D illustration centered inside card body
+          const sprite = sprites[entry.id];
+          const bodyPad = 24;
+          const bodyW = cellW - bodyPad * 2;
+          const bodyH = cellH - headH - bodyPad * 2;
+          const scale = Math.min(bodyW / sprite.width, bodyH / sprite.height);
+          const dw = sprite.width * scale;
+          const dh = sprite.height * scale;
+          const dx = x + (cellW - dw) / 2;
+          const dy = y + headH + (cellH - headH - dh) / 2;
+          ctx.drawImage(sprite, dx, dy, dw, dh);
+        });
+
+        // 6th slot on Page 1: Practical 5-Tone Value Practice Strip for students
+        if (page.showTonePracticeBox) {
+          const x = marginX + 1 * (cellW + gapX);
+          const y = curY + 2 * (cellH + gapY);
+          drawCardFrame(x, y, cellW, cellH);
+
+          const headH = 58;
+          ctx.fillStyle = '#F6F5F0';
+          ctx.beginPath();
+          ctx.roundRect(x + 1, y + 1, cellW - 2, headH, [9, 9, 0, 0]);
+          ctx.fill();
+
+          ctx.strokeStyle = '#E2DFD6';
+          ctx.lineWidth = 1.5;
+          ctx.beginPath();
+          ctx.moveTo(x, y + headH);
+          ctx.lineTo(x + cellW, y + headH);
+          ctx.stroke();
+
+          ctx.fillStyle = '#1F1E1C';
+          ctx.font = `600 25px ${FONT}`;
+          ctx.textAlign = 'left';
+          ctx.textBaseline = 'middle';
+          ctx.fillText('明暗五調練習格（由亮至暗）', x + 22, y + 30);
+
+          const labels = ['高光', '亮面', '灰面', '暗面', '投影'];
+          const boxGap = 14;
+          const innerPad = 32;
+          const boxW = (cellW - innerPad * 2 - boxGap * 4) / 5;
+          const boxH = 190;
+          const startY = y + headH + 92;
+
+          labels.forEach((lbl, idx) => {
+            const bx = x + innerPad + idx * (boxW + boxGap);
+            ctx.strokeStyle = '#4A4844';
+            ctx.lineWidth = 2;
+            ctx.strokeRect(bx, startY, boxW, boxH);
+
+            ctx.fillStyle = '#1F1E1C';
+            ctx.font = `600 22px ${FONT}`;
+            ctx.textAlign = 'center';
+            ctx.textBaseline = 'top';
+            ctx.fillText(lbl, bx + boxW / 2, startY + boxH + 18);
+          });
+
+          ctx.fillStyle = '#66645E';
+          ctx.font = `400 20px ${FONT}`;
+          ctx.textAlign = 'center';
+          ctx.fillText('請依光源方向，以鉛筆分層塗出由淺至深的明暗層次', x + cellW / 2, y + cellH - 58);
+        }
+
+        // Subtle page footer
+        ctx.fillStyle = '#8C8980';
+        ctx.font = `400 18px ${FONT}`;
+        ctx.textAlign = 'left';
+        ctx.textBaseline = 'bottom';
+        ctx.fillText('明暗法教學教材 · 共 11 個立體（01 – 11）', marginX, PH - 42);
+
+        return c;
+      });
+    }
+
+    // Standard ISO PDF 1.4 binary encoder embedding high-DPI A4 JPEG pages (zero external dependencies)
+    function encodeCanvasesToPDFBlob(pageCanvases) {
+      const encoder = new TextEncoder();
+      const chunks = [];
+      let byteLen = 0;
+      const pushStr = (s) => {
+        const b = encoder.encode(s);
+        chunks.push(b);
+        byteLen += b.length;
+      };
+      const pushBytes = (u8) => {
+        chunks.push(u8);
+        byteLen += u8.length;
+      };
+
+      const base64ToUint8 = (b64) => {
+        const bin = atob(b64);
+        const u8 = new Uint8Array(bin.length);
+        for (let i = 0; i < bin.length; i++) u8[i] = bin.charCodeAt(i);
+        return u8;
+      };
+
+      const pageImages = pageCanvases.map((cv) => {
+        const dataUrl = cv.toDataURL('image/jpeg', 0.92);
+        const b64 = dataUrl.split(',')[1];
+        return { bytes: base64ToUint8(b64), width: cv.width, height: cv.height };
+      });
+
+      const N = pageImages.length;
+      // Object numbering:
+      // 1 = Catalog, 2 = Pages
+      // For page i (0..N-1): imgId = 3 + i*3, contentId = 4 + i*3, pageId = 5 + i*3
+      const totalObjs = 2 + N * 3;
+      const offsets = new Array(totalObjs + 1).fill(0);
+
+      pushStr('%PDF-1.4\n');
+      pushBytes(new Uint8Array([0x25, 0xE2, 0xE3, 0xCF, 0xD3, 0x0A]));
+
+      // 1: Catalog
+      offsets[1] = byteLen;
+      pushStr('1 0 obj\n<< /Type /Catalog /Pages 2 0 R >>\nendobj\n');
+
+      // 2: Pages
+      const kids = [];
+      for (let i = 0; i < N; i++) kids.push(`${5 + i * 3} 0 R`);
+      offsets[2] = byteLen;
+      pushStr(`2 0 obj\n<< /Type /Pages /Kids [ ${kids.join(' ')} ] /Count ${N} >>\nendobj\n`);
+
+      const ptW = '595.28', ptH = '841.89';
+      for (let i = 0; i < N; i++) {
+        const img = pageImages[i];
+        const imgId = 3 + i * 3;
+        const cntId = 4 + i * 3;
+        const pgId = 5 + i * 3;
+
+        // Image XObject
+        offsets[imgId] = byteLen;
+        pushStr(
+          `${imgId} 0 obj\n` +
+          `<< /Type /XObject /Subtype /Image /Width ${img.width} /Height ${img.height} ` +
+          `/ColorSpace /DeviceRGB /BitsPerComponent 8 /Filter /DCTDecode /Length ${img.bytes.length} >>\n` +
+          `stream\n`
+        );
+        pushBytes(img.bytes);
+        pushStr('\nendstream\nendobj\n');
+
+        // Page content stream drawing full A4 image
+        const streamBody = `q\n${ptW} 0 0 ${ptH} 0 0 cm\n/Im${i} Do\nQ\n`;
+        offsets[cntId] = byteLen;
+        pushStr(`${cntId} 0 obj\n<< /Length ${streamBody.length} >>\nstream\n${streamBody}endstream\nendobj\n`);
+
+        // Page object
+        offsets[pgId] = byteLen;
+        pushStr(
+          `${pgId} 0 obj\n` +
+          `<< /Type /Page /Parent 2 0 R /MediaBox [ 0 0 ${ptW} ${ptH} ] ` +
+          `/Resources << /XObject << /Im${i} ${imgId} 0 R >> >> /Contents ${cntId} 0 R >>\n` +
+          `endobj\n`
+        );
+      }
+
+      const xrefStart = byteLen;
+      pushStr(`xref\n0 ${totalObjs + 1}\n0000000000 65535 f \n`);
+      for (let id = 1; id <= totalObjs; id++) {
+        pushStr(`${String(offsets[id]).padStart(10, '0')} 00000 n \n`);
+      }
+      pushStr(`trailer\n<< /Size ${totalObjs + 1} /Root 1 0 R >>\nstartxref\n${xrefStart}\n%%EOF\n`);
+
+      return new Blob(chunks, { type: 'application/pdf' });
+    }
+
+    const btnDownloadPdf = document.getElementById('btn-download-pdf');
+    btnDownloadPdf.addEventListener('click', () => {
+      if (btnDownloadPdf.disabled) return;
+      btnDownloadPdf.disabled = true;
+      btnDownloadPdf.textContent = '產生 PDF 中…';
+
+      requestAnimationFrame(() => {
+        setTimeout(() => {
+          try {
+            const sprites = renderLineArtSpritesForPDF();
+            const pageCanvases = buildA4PageCanvases(sprites);
+            const pdfBlob = encodeCanvasesToPDFBlob(pageCanvases);
+            const url = URL.createObjectURL(pdfBlob);
+            const a = document.createElement('a');
+            a.href = url;
+            a.download = '明暗法_11個立體練習紙.pdf';
+            document.body.appendChild(a);
+            a.click();
+            a.remove();
+            setTimeout(() => URL.revokeObjectURL(url), 4000);
+
+            btnDownloadPdf.textContent = '✓ 已下載 PDF';
+            setTimeout(() => {
+              btnDownloadPdf.textContent = '↓ 下載立體 PDF';
+              btnDownloadPdf.disabled = false;
+            }, 1600);
+          } catch (err) {
+            console.error('PDF generation error:', err);
+            btnDownloadPdf.textContent = '↓ 下載立體 PDF';
+            btnDownloadPdf.disabled = false;
+          }
+        }, 30);
+      });
+    });
+
+    // Expose PDF page builder hook for optional preview/inspection
+    window.__renderPdfPages = () => buildA4PageCanvases(renderLineArtSpritesForPDF());
+
+    // =========================================================================
+    // 10. RESIZE OBSERVER & RENDER LOOP
+    // =========================================================================
+    function handleResize() {
+      const w = viewportEl.clientWidth || 800;
+      const h = viewportEl.clientHeight || 560;
+      const aspect = w / h;
+
+      renderer.setSize(w, h, false);
+
+      orthoCam.left = (-ISO_FRUSTUM * aspect) / 2;
+      orthoCam.right = (ISO_FRUSTUM * aspect) / 2;
+      orthoCam.top = ISO_FRUSTUM / 2;
+      orthoCam.bottom = -ISO_FRUSTUM / 2;
+      orthoCam.updateProjectionMatrix();
+
+      perspCam.aspect = aspect;
+      perspCam.updateProjectionMatrix();
+    }
+
+    const ro = new ResizeObserver(handleResize);
+    ro.observe(viewportEl);
+
+    function animate() {
+      requestAnimationFrame(animate);
+      controls.update();
+      renderer.render(scene, activeCamera);
+    }
+
+    // =========================================================================
+    // 11. BOOTSTRAP
+    // =========================================================================
+    const thumbnails = generateThumbnails();
+    renderThumbnailGallery(thumbnails);
+    syncXYZUI();
+    syncMaterialProps();
+    selectModel('cube');
+    handleResize();
+    animate();
+  </script>
+</body>
+</html>
